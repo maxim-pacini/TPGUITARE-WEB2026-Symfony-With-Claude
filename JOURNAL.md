@@ -42,3 +42,6 @@ creattion du fichier `JOURNAL.md`, qui va lister une conversation avec claude
 branch `feature/03-devops-install-docker`
 
 ### Actions
+
+    claude
+    lance l'étape 2

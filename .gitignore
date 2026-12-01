@@ -19,3 +19,7 @@
 # PHPUnit
 /.phpunit.cache/
 /phpunit.xml
+
+# Recette Symfony
+/config/secrets/prod/prod.decrypt.private.php
+/assets/vendor/

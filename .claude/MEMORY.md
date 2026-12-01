@@ -4,12 +4,12 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-01 15:10** — Branche `feature/03-devops-install-docker`. Étape 1 de `PLAN.md` terminée (agent `devops`) : `compose.yaml` + `docker/` (php 8.5-fpm, nginx, MariaDB 11.4, phpMyAdmin, Mailpit), stack démarrée et vérifiée (PHP 8.5.13, Composer 2.11.3, phpMyAdmin/Mailpit en 200, nginx en 404 faute de `public/index.php`). Fiche : `documentation-dev/2026-12-01_15-10_Etape-1-stack-Docker-de-dev.md`. Aucun squelette Symfony, aucun test. Prochaine étape : étape 2 (squelette Symfony 7.4 `--webapp`, agent `dev-symfony`) — racine non vide : générer dans un dossier temporaire puis copier.
+- **2026-12-01 15:37** — Branche `feature/04-install-symfony`. Étapes 1 (stack Docker, commitée) et 2 de `PLAN.md` terminées. Étape 2 (agent `dev-symfony`) : squelette Symfony v7.4.25 LTS `--webapp` (AssetMapper, ux-turbo, Doctrine, maker…) sous PHP 8.5.13, `.env` relié à MariaDB (`database`) et Mailpit (`smtp://mailer:1025`), connexion BDD vérifiée, page « Welcome to Symfony! » sur :8000 (HTTP 404 faute de route), `verificateur` OK. Fiches : `documentation-dev/2026-12-01_15-37_Etape-2-squelette-Symfony.md` et `documentation-dev/2026-12-01_15-45_APP_SECRET-et-PHP-8-5.md` (`APP_SECRET` sorti du dépôt vers `.env.local`, `php >=8.5`). Aucun test écrit. Prochaine étape : étape 3 (installation des bundles) de `PLAN.md`.
 
 ## À faire
 
 - [x] Créer la stack Docker de dev (`compose.yaml` : `nginx`, `php` 8.5-fpm, `database` MariaDB 11.4, `phpmyadmin`, `mailer` Mailpit) — agent `devops` (2026-12-01)
-- [ ] Générer le squelette Symfony 7.4 LTS `--webapp` — agent `dev-symfony`
+- [x] Générer le squelette Symfony 7.4 LTS `--webapp` — agent `dev-symfony` (2026-12-01)
 - [ ] Installer les bundles de la stack (Vich, Liip, EasyAdmin 5, Symfony UX, fixtures + Foundry)
 - [ ] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs`
 - [ ] Mettre en place la CI GitHub Actions (préproduction)
@@ -22,9 +22,11 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Famille d'instruments : **guitares** (et matériel pour guitare) (2026-12-01).
 - Public cible : passionnés de musique et collectionneurs d'instruments rares ; vente de matériel pour guitare (2026-12-01).
 - Langues de la future traduction : anglais, espagnol, néerlandais (2026-12-01).
+- Aucun secret versionné, même de dev : `APP_SECRET` uniquement dans `.env.local` (chaque poste crée le sien, commande dans `.env.dev`) ; `composer.json` exige `php >=8.5` (2026-12-01).
 
 ## Points ouverts
 
 - Entité catégorie / type d'instrument (ex. : électrique, acoustique, classique, basse, accessoires) : **à décider à l'étape 4** — ne pas inventer.
 - Docker sous WSL : `~/.docker/config.json` contient `"credsStore": "desktop.exe"`, qui fait échouer les `pull`/`build` (`exec format error`). Retirer cette ligne ou utiliser un `DOCKER_CONFIG` vide ; à documenter dans `docs/devops/docker-setup.md`.
 - Imagick non installé dans l'image `php` (`gd` suffit pour LiipImagine) ; tag Mailpit `latest` à épingler.
+- `config/bundles.php`, `config/preload.php`, `config/reference.php` sans `declare(strict_types=1);` : fichiers réécrits par Flex, laissés tels quels.
