@@ -9,7 +9,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Ce dépôt contient une plateforme e-commerce factice (sandbox / démonstrateur technique) construite avec **Symfony 7.4 LTS**.
 L'objectif est de produire un code de qualité production (architecture propre, typage strict, transactions ACID) tout en simulant les processus externes lourds (paiement, expédition, emails).
 
+**Thème** : vente de **guitares** et de matériel pour guitare ; public cible et langues de traduction : voir « Décisions » dans `.claude/MEMORY.md`.
+
 **Langue** : tout en français — commentaires, messages de validation, commits, documentation, échanges. Des langues étrangères pourront être ajoutées dans un second temps au projet.
+
+**Périmètre et feuille de route :** `Cahier des charges — TP-WEB2026 Symfony With Claude.md` (modules attendus, hors périmètre — Stripe, expédition, traduction, production —, critères d'évaluation) et `PLAN.md` (étapes 0 à 13, avec l'agent à utiliser pour chacune).
 
 **État actuel du dépôt :** voir « Point de reprise » et « À faire » dans `.claude/MEMORY.md`. Les §2.1, §3, §4 et §5 décrivent la stack et l'architecture **cibles** (le squelette Symfony et `compose.yaml` ne sont pas encore créés) : vérifier l'existence d'un fichier avant de s'y fier et créer les éléments manquants conformément à ce document.
 
@@ -21,10 +25,13 @@ En mode développement, **toutes les briques importantes tournent dans des conte
 ### 2.1 Services Docker (`compose.yaml`)
 Cinq services : `nginx`, `php` (8.5-fpm), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit). Détail : `compose.yaml` et `docs/devops/docker-setup.md` (à créer).
 
+Poste de dev sous **WSL2** : le projet doit rester dans le système de fichiers Linux (`/home/...`), jamais dans `/mnt/c/...` (performances et droits des volumes Docker).
+
 ### 2.2 Stack Applicative
 - **Langage :** PHP 8.5+ (`declare(strict_types=1);` obligatoire en haut de chaque fichier PHP).
 - **ORM :** Doctrine ORM 3.x (Migrations obligatoires, aucun `doctrine:schema:update --force`).
-- **Front-end :** Twig + **AssetMapper** (zéro Node.js / Webpack) + **Symfony UX** (`ux-twig-component`, `ux-live-component`, `ux-turbo`).
+- **Front-end :** Twig + **AssetMapper** / **ImportMap** (zéro Node.js / Webpack) + **Symfony UX** (`ux-twig-component`, `ux-live-component`, `ux-turbo`).
+- **Cycle de vie des commandes :** `symfony/workflow` (voir §4.3).
 - **Gestion des Images :** `VichUploaderBundle` + `LiipImagineBundle` pour la génération de miniatures, stockées dans `public/uploads/products/`.
 - **Back-office :** `EasyAdminBundle` 5.
 - **Données de démo :** `doctrine/doctrine-fixtures-bundle` + `zenstruck/foundry` (factories), en dépendances `--dev`.
@@ -47,6 +54,8 @@ Toutes les commandes CLI (Composer, Symfony Console, PHPUnit) doivent être exé
 - **Lancer les tests :** `docker compose exec php php bin/phpunit`
 - **Lancer un seul test :** `docker compose exec php php bin/phpunit tests/Chemin/VersTest.php` ou `docker compose exec php php bin/phpunit --filter nomDeLaMethode`
 
+Tests PHPUnit exigés au minimum sur les parties critiques : panier, création de commande, stock et les 3 scénarios de paiement (§4.4).
+
 ---
 
 ## 4. Architecture & Règles Métier Strictes
@@ -56,6 +65,7 @@ Toutes les commandes CLI (Composer, Symfony Console, PHPUnit) doivent être exé
 - **Montants financiers :** **INTERDICTION ABSOLUE d'utiliser le type `float`** pour les prix, taxes ou totaux. Stocker tous les montants en **centimes sous forme d'entiers (`int`)** (ex. : `1999` pour 19,99 €).
 - **Images Produits :** Stocker uniquement le **nom du fichier ou le chemin relatif** en base de données (`imageFilename` en `VARCHAR(255)`), jamais de `BLOB` binaire dans MariaDB. Les fichiers physiques résident dans `public/uploads/products/` et sont servis directement par le conteneur `nginx`.
 - **Isolation Historique (Snapshot) :** L'entité `OrderItem` (ligne de commande) doit figurer comme une archive immuable. Elle doit copier le nom du produit (`productName`), son image (`productImage`) et son prix unitaire (`unitPriceInCents`) au moment précis de l'achat.
+- **Catégorie / type d'instrument :** entité éventuelle **non encore décidée** (à trancher à l'étape 4 de `PLAN.md`) — ne pas la créer sans décision consignée dans `.claude/MEMORY.md`.
 
 ### 4.2 Panier & Réactivité UI (Symfony UX)
 - **Stockage :** Le panier actif est géré par un service dédié `App\Service\CartService` qui manipule la session via `RequestStack::getSession()`. Il ne stocke que les paires `[productUuid => quantity]` pour rester léger.
@@ -73,6 +83,14 @@ Toutes les commandes CLI (Composer, Symfony Console, PHPUnit) doivent être exé
   2. *Simuler Échec / Fonds insuffisants* (retour au checkout avec message Flash).
   3. *Simuler Abandon* (transition vers `cancelled`).
 - **Architecture Extensible :** Isoler la logique derrière une interface `PaymentGatewayInterface` pour permettre de basculer facilement vers Stripe Test Mode (via le composant `Webhook` de Symfony) sans toucher aux contrôleurs.
+
+### 4.5 Sécurité
+- Mots de passe hachés, rôles `ROLE_USER` / `ROLE_ADMIN` ; back-office EasyAdmin réservé à `ROLE_ADMIN`.
+- Protection CSRF sur tous les formulaires.
+- Uploads d'images contrôlés (type MIME, taille, nom de fichier généré).
+- UUID dans les URL publiques, jamais d'identifiants séquentiels.
+- Aucun secret committé (`.env.local` hors du dépôt).
+- Audit par `auditeur-securite` après l'authentification, après le paiement et avant la préproduction.
 
 ---
 
