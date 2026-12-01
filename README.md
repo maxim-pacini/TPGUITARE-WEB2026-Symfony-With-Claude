@@ -3,6 +3,8 @@
 Création d'un site d'e-commerce  sur les instruments de musique.
 Choix de la famille ou des sortes d'instruments : GUITARE
 
+[retour au JOURNAL](JOURNAL.md)
+
 ## Liste des commandes claudes
 
 - [Complètes](https://github.com/WebDevCF2m2026/Cours-Claude-Code-novembre-2026/blob/main/README.md)
