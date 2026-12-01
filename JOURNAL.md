@@ -35,3 +35,10 @@ creattion du fichier `JOURNAL.md`, qui va lister une conversation avec claude
     /doctor
     => 1. repare tout
     => 2. Mode Manuel pour le moment
+
+
+<!-- --------------------------------------------------------------------- -->
+## Etape 3
+branch `feature/03-devops-install-docker`
+
+### Actions
