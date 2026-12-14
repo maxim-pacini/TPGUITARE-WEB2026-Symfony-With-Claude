@@ -1,7 +1,7 @@
 # Schéma de la base de données
 
 Modèle de données de la boutique de guitares (étape 4 de `PLAN.md`). Base : **MariaDB 11.4**, Doctrine ORM 3.8 / DBAL 4.6, mapping par attributs PHP.
-Décisions structurantes : [ADR 0001 — Modèle de données](decisions/0001-modele-de-donnees.md).
+Décisions structurantes : [ADR 0001 — Modèle de données](decisions/0001-modele-de-donnees.md), [ADR 0002 — Caractéristiques propres aux guitares](decisions/0002-caracteristiques-guitares.md).
 
 > Ce document décrit le schéma **cible**. Il fait foi pour `dev-symfony` (entités) et `migrations` (migration Doctrine). Toute évolution du schéma met ce fichier à jour.
 
@@ -16,6 +16,7 @@ Décisions structurantes : [ADR 0001 — Modèle de données](decisions/0001-mod
 | `OrderItem` | `order_item` | entier auto-incrémenté | Ligne de commande figée (snapshot) |
 | `OrderReferenceCounter` | `order_reference_counter` | année (`SMALLINT UNSIGNED`) | Compteur annuel des références de commande (technique, jamais exposé) |
 | `OrderStatus` | — (enum PHP) | — | Statut de commande, `BackedEnum` de type `string` |
+| `ProductCondition` | — (enum PHP) | — | État d'un produit (neuf, occasion, vintage), `BackedEnum` de type `string` |
 
 Noms de tables explicites (`#[ORM\Table(name: ...)]`) au singulier : `order` et `user` sont des mots réservés ou ambigus en SQL, d'où `customer_order` et `app_user`.
 
@@ -24,7 +25,10 @@ Noms de tables explicites (`#[ORM\Table(name: ...)]`) au singulier : `order` et 
 - **`uuid`** (type Doctrine `Symfony\Bridge\Doctrine\Types\UuidType`) : DBAL 4.6 sélectionne `MariaDB1010Platform` pour la version 11.4 (le type natif `UUID` n'est utilisé qu'à partir de MariaDB 11.7). La colonne est donc **`BINARY(16)`**. Conséquence : en DQL / QueryBuilder, passer le type du paramètre (`->setParameter('id', $uuid, UuidType::NAME)`) ; `find($uuid)` et `findOneBy(['id' => $uuid])` fonctionnent directement.
 - **Montants et quantités** : `INT UNSIGNED` (type Doctrine `integer`, option `unsigned: true`). Plafond : 4 294 967 295 centimes, soit environ 42,9 millions d'euros, largement suffisant même pour des instruments de collection.
 - **Dates** : `datetime_immutable` → `DATETIME` (`\DateTimeImmutable` côté PHP).
-- **Enum** : `OrderStatus` stocké en `VARCHAR(20)` via `enumType`.
+- **Enum** : `OrderStatus` et `ProductCondition` stockés en `VARCHAR(20)` via `enumType`.
+- **Booléen** : type Doctrine `boolean` → `TINYINT(1)`.
+- **Petits entiers** (année, nombre de cordes) : `smallint` unsigned → `SMALLINT UNSIGNED`.
+- **Mots réservés** : Doctrine ORM 3 ne protège pas les identifiants ; une propriété dont le nom est un mot réservé MariaDB reçoit un nom de colonne explicite (`Product::$condition` → `product_condition`).
 
 ## Entités
 
@@ -66,12 +70,19 @@ Classe annotée `#[Vich\Uploadable]` (`Vich\UploaderBundle\Mapping\Attribute`).
 | `priceInCents` | `int` | `integer` unsigned / `INT UNSIGNED` | non | `Positive` (prix en centimes, TTC) |
 | `stock` | `int` | `integer` unsigned / `INT UNSIGNED` | non | `PositiveOrZero`, défaut `0` ; `UNSIGNED` = garde-fou SQL contre un stock négatif |
 | `category` | `Category` | ManyToOne → `category.id` | non | `NotNull`, **ON DELETE RESTRICT** |
+| `brand` | `?string` | `string(100)` / `VARCHAR(100)` | oui | `Length(max: 100)` ; le setter applique `trim()` et convertit `''` en `null` ; index `idx_product_brand` (ADR 0002) |
+| `manufactureYear` | `?int` | `smallint` unsigned / `SMALLINT UNSIGNED` (colonne `manufacture_year`) | oui | `Range(min: 1800)` ; borne haute = année courante et **obligatoire si `condition` vaut `Vintage`**, vérifiées par la méthode `#[Assert\Callback]` `validateManufactureYear()` (violations sur `manufactureYear`) |
+| `condition` | `ProductCondition` | `string(20)` + `enumType` / `VARCHAR(20)` (colonne **`product_condition`**, `CONDITION` étant réservé) | non | défaut `ProductCondition::New` en PHP et `DEFAULT 'new'` en SQL |
+| `leftHanded` | `bool` | `boolean` / `TINYINT(1)` (colonne `left_handed`) | non | défaut `false` (PHP) et `DEFAULT 0` (SQL) ; accesseurs `isLeftHanded()` / `setLeftHanded()` |
+| `stringCount` | `?int` | `smallint` unsigned / `SMALLINT UNSIGNED` (colonne `string_count`) | oui | `Range(min: 4, max: 12)` |
 | `imageFilename` | `?string` | `string(255)` / `VARCHAR(255)` | oui | nom de fichier généré par Vich (`SmartUniqueNamer`), jamais de BLOB |
 | `imageFile` | `?File` | **non mappé** | oui | `#[Vich\UploadableField(mapping: 'products', fileNameProperty: 'imageFilename')]`, `Image(maxSize: '5M', mimeTypes: ['image/jpeg', 'image/png', 'image/webp'])` |
 | `createdAt` | `\DateTimeImmutable` | `datetime_immutable` / `DATETIME` | non | fixé dans le constructeur |
 | `updatedAt` | `\DateTimeImmutable` | `datetime_immutable` / `DATETIME` | non | mis à jour par `setImageFile()` (exigé par Vich pour déclencher le flush) et par `#[ORM\PreUpdate]` |
 
-Index : clé étrangère `category_id` (index créé automatiquement).
+Index : clé étrangère `category_id` (index créé automatiquement) et `idx_product_brand` sur `brand` (`#[ORM\Index(name: 'idx_product_brand', columns: ['brand'])]`). Pas d'index sur l'état, le drapeau gaucher, l'année ni le nombre de cordes (cardinalité trop faible ou plage peu sélective, voir ADR 0002).
+
+Caractéristiques propres aux guitares (`brand`, `manufactureYear`, `condition`, `leftHanded`, `stringCount`) : toutes facultatives sauf l'état, qui a une valeur par défaut. Un produit **vintage doit avoir une année** de fabrication (décision utilisateur du 2026-12-14). **Aucune règle liée à la catégorie** : pour un accessoire, on laisse l'année et le nombre de cordes vides et `leftHanded` à `false` (ADR 0002, décision 7). Le constructeur de `Product` est inchangé. Ces champs **ne sont pas copiés** dans le snapshot `OrderItem`.
 
 ### `Order` (table `customer_order`)
 
@@ -127,6 +138,10 @@ L'instruction est atomique (verrou de ligne InnoDB tenu jusqu'au `COMMIT`) et `L
 
 `enum OrderStatus: string` — `Cart = 'cart'`, `PendingPayment = 'pending_payment'`, `Paid = 'paid'`, `Shipped = 'shipped'`, `Cancelled = 'cancelled'`, `Refunded = 'refunded'`. Les valeurs sont exactement les noms des places du workflow `order_process`. Une méthode `label(): string` fournit le libellé français (affichage front et EasyAdmin).
 
+### Enum `App\Enum\ProductCondition`
+
+`enum ProductCondition: string` — `New = 'new'`, `Used = 'used'`, `Vintage = 'vintage'`. Méthode `label(): string` : « Neuf », « Occasion », « Vintage » (libellés français en dur, comme `OrderStatus`, à passer en clés de traduction à l'étape de traduction).
+
 ## Relations
 
 | Relation | Cardinalité | Côté propriétaire | Suppression |
@@ -166,6 +181,11 @@ erDiagram
         LONGTEXT description "nullable"
         INT_UNSIGNED price_in_cents
         INT_UNSIGNED stock
+        VARCHAR100 brand "nullable, indexé"
+        SMALLINT_UNSIGNED manufacture_year "nullable"
+        VARCHAR20 product_condition "ProductCondition, défaut new"
+        TINYINT1 left_handed "défaut 0"
+        SMALLINT_UNSIGNED string_count "nullable"
         VARCHAR255 image_filename "nullable"
         DATETIME created_at
         DATETIME updated_at
@@ -205,4 +225,6 @@ erDiagram
 - **Fichiers d'image conservés** : `productImage` référence un fichier de `public/uploads/products/`. Pour que le snapshot reste affichable, le mapping Vich `products` passe à `delete_on_update: false` et `delete_on_remove: false` (voir ADR 0001).
 - **Statut sans setter** : le workflow `order_process` écrit le statut via un marking store dédié (voir ADR 0001) ; le code métier n'a aucun moyen de faire `setStatus()`.
 - **Référence lisible `CMD-AAAA-NNNNNN`** (décision utilisateur) : l'UUID reste l'identifiant d'URL ; la référence sert au dialogue humain (client, email, back-office). Elle est attribuée **à la création de la commande**, dans la même transaction que les lignes, par un compteur annuel atomique (voir ADR 0001, décision 9). La colonne reste ainsi `NOT NULL` et unique dès l'insertion.
+- **Caractéristiques des guitares en colonnes simples** (ADR 0002) : la marque reste un texte (pas d'entité `Brand` : aucun comportement propre, saisie plus simple, liste des marques obtenue par `DISTINCT`) ; l'état est un enum obligatoire défaut « neuf », valable aussi pour les accessoires ; année, nombre de cordes et marque sont facultatifs (l'année devient obligatoire pour un produit vintage), gaucher vaut `false` par défaut. Pas de règle par catégorie (fragile car les catégories sont éditables, et fausse pour un jeu de cordes). Pas de copie dans `OrderItem` : ces champs sont descriptifs, le nom copié suffit à identifier l'instrument vendu.
+- **Migration sur base non vide** : colonnes nullables ou dotées d'une valeur par défaut SQL, donc `ALTER TABLE product ADD ...` réussit sur les produits existants (`product_condition = 'new'`, `left_handed = 0`, le reste à `NULL`).
 - **Total stocké** : figé à la création, il évite de recalculer les sommes dans les listes (EasyAdmin, historique client) et reste cohérent par construction (seul `addItem()` le modifie, et seulement à l'état `cart`).

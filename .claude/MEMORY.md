@@ -4,7 +4,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-14 14:34** — Branche `feature/05-install-buddles-migration`. Étapes 1 à 5 de `PLAN.md` terminées ; étapes 3 et 4 indexées mais **non commitées**, étape 5 non indexée. Étape 5 : `testeur` (factories `User`/`Category`/`Product`, `AppStory` avec 5 catégories, 34 produits, comptes `admin@demo.test` / `client@demo.test` mot de passe `demo1234`, images versionnées dans `fixtures/images/`), `devops` (base de test `app_test`, script `docker/database/init/01-test-database.sh`), `AppStoryTest` 7 tests verts, `verificateur` OK. Fiches : `documentation-dev/2026-12-14_14-02_Etape-3-installation-des-bundles.md`, `documentation-dev/2026-12-14_14-13_Etape-4-modele-de-donnees.md` et `documentation-dev/2026-12-14_14-34_Etape-5-donnees-de-demo.md`. Prochaine étape : étape 6 (catalogue, front public) de `PLAN.md`.
+- **2026-12-14 14:44** — Branche `feature/05-install-buddles-migration`. Étapes 1 à 5 de `PLAN.md` terminées, plus les caractéristiques guitares sur `Product` (ADR 0002 : marque, année, état `ProductCondition`, gaucher, cordes ; migration `Version20261214134127`). Étapes 3 à 5 indexées mais **non commitées** ; caractéristiques guitares en partie non indexées. PHPUnit : 30 tests verts ; `verificateur` OK. Fiches du jour : `documentation-dev/2026-12-14_14-02_Etape-3-installation-des-bundles.md`, `documentation-dev/2026-12-14_14-13_Etape-4-modele-de-donnees.md`, `documentation-dev/2026-12-14_14-34_Etape-5-donnees-de-demo.md` et `documentation-dev/2026-12-14_14-44_Caracteristiques-guitares-Product.md`. Prochaine étape : étape 6 (catalogue, front public) de `PLAN.md` — décider d'abord des filtres exposés.
 
 ## À faire
 
@@ -32,6 +32,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Référence de commande `CMD-AAAA-NNNNNN` (`Order::reference`, unique, l'UUID reste l'identifiant d'URL) : attribuée à la création de la commande, dans sa transaction, par un compteur annuel atomique (`order_reference_counter`, `INSERT ... ON DUPLICATE KEY UPDATE ... LAST_INSERT_ID()`) via `App\Service\OrderReferenceGenerator` — ADR 0001, décision 9 (2026-12-14).
 - Base de test : `app_test` (suffixe Doctrine), droits de l'utilisateur applicatif sur `app_test%` via le script d'init versionné `docker/database/init/01-test-database.sh` (volume neuf seulement ; sur un volume existant, rejouer le GRANT en root) — décision de l'utilisateur (2026-12-14).
 - Données de démo : une seule voie (`AppFixtures` → `AppStory`), images copiées depuis `fixtures/images/` en `demo-*` ; dossier d'uploads paramétré par `app.demo_uploads_dir` (`var/test-uploads` en env test) ; pas de commandes de démo avant le workflow (étape 9) (2026-12-14).
+- Caractéristiques des guitares sur `Product` (ADR `docs/architecture/decisions/0002-caracteristiques-guitares.md`) : `brand` `VARCHAR(100)` nullable indexé (pas d'entité `Brand`), `manufactureYear` `SMALLINT UNSIGNED` nullable (1800 ≤ année ≤ année courante, et obligatoire si état `vintage`, via `#[Assert\Callback]` — décision utilisateur), `condition` enum `App\Enum\ProductCondition` (`new`/`used`/`vintage`) non nullable défaut `new`, colonne `product_condition` (`CONDITION` réservé), `leftHanded` booléen défaut `false`, `stringCount` `SMALLINT UNSIGNED` nullable (4 à 12) ; aucune règle par catégorie ; pas de copie dans le snapshot `OrderItem` ; marques **fictives** dans les données de démo — décision utilisateur (2026-12-14).
 
 ## Points ouverts
 
@@ -42,7 +43,8 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - `config/packages/security.yaml` encore sur le provider `users_in_memory` : à relier à l'entité `User` (provider entity, propriété `email`) à l'étape d'authentification.
 - Table `messenger_messages` créée par la migration initiale (transport Doctrine de Messenger, `--webapp`) : conservée par défaut (utile pour l'envoi asynchrone des emails) ; à retirer seulement sur décision.
 - Commandes de démo (étape 9) : les références de commande doivent passer par `OrderReferenceGenerator` (ou initialiser `order_reference_counter` en cohérence) ; changer les statuts par le workflow, jamais en forçant la propriété.
-- Tests unitaires à écrire par `testeur` : `OrderItemTest`, `OrderTest`, `ProductTest`, `UserTest`, `OrderReferenceGeneratorTest` (liste dans l'ADR 0001).
-- Champs propres aux guitares sur `Product` (marque, année, état neuf/occasion/vintage, gaucher, nombre de cordes) : non présents, à décider par l'utilisateur de préférence avant l'étape 6.
+- Tests unitaires restant à écrire par `testeur` : `OrderItemTest`, `OrderTest`, `UserTest`, `OrderReferenceGeneratorTest` (liste dans l'ADR 0001) ; `ProductTest` fait.
 - `docs/devops/docker-setup.md` à rédiger (`redacteur-docs`) : inclure la base de test (`app_test`, script d'init, GRANT manuel sur volume existant, `doctrine:database:create --env=test` + `migrations:migrate --env=test`).
 - Images de démo : silhouettes simples générées avec GD, à remplacer si on veut un rendu plus réaliste ; miniatures Liip (`public/media/cache`) non nettoyées au rechargement des fixtures.
+- Filtres du catalogue (marque, état, gaucher, cordes, plage d'années) : à décider à l'étape 6 (ADR 0002).
+- Libellés de `ProductCondition::label()` en français en dur : à passer en clés de traduction à l'étape de traduction.

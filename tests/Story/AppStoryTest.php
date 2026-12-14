@@ -7,10 +7,12 @@ namespace App\Tests\Story;
 use App\Entity\Category;
 use App\Entity\Product;
 use App\Entity\User;
+use App\Enum\ProductCondition;
 use App\Story\AppStory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
@@ -95,5 +97,66 @@ final class AppStoryTest extends KernelTestCase
         $dossierTest = self::getContainer()->getParameter('kernel.project_dir').'/var/test-uploads/products';
 
         self::assertNotEmpty(glob($dossierTest.'/demo-*'), 'En test, les images de démo doivent être copiées dans var/test-uploads.');
+    }
+
+    /** @return list<Product> */
+    private function produits(): array
+    {
+        return $this->em->getRepository(Product::class)->findAll();
+    }
+
+    public function testTousLesProduitsOntUneMarque(): void
+    {
+        foreach ($this->produits() as $produit) {
+            self::assertNotNull($produit->getBrand(), sprintf('« %s » doit avoir une marque.', $produit->getName()));
+        }
+    }
+
+    public function testLesEtatsEtLeGaucherSontRepresentes(): void
+    {
+        $etats = array_map(static fn (Product $p): ProductCondition => $p->getCondition(), $this->produits());
+
+        self::assertContains(ProductCondition::Vintage, $etats, 'Au moins un produit vintage.');
+        self::assertContains(ProductCondition::Used, $etats, 'Au moins un produit d\'occasion.');
+        self::assertNotSame([], array_filter($this->produits(), static fn (Product $p): bool => $p->isLeftHanded()), 'Au moins un instrument gaucher.');
+    }
+
+    public function testToutVintageADeLAnnee(): void
+    {
+        foreach ($this->produits() as $produit) {
+            if (ProductCondition::Vintage === $produit->getCondition()) {
+                self::assertNotNull($produit->getManufactureYear(), sprintf('Le vintage « %s » doit avoir une année.', $produit->getName()));
+            }
+        }
+    }
+
+    public function testLesAccessoiresNOntPasDeNombreDeCordesSaufLesJeuxDeCordes(): void
+    {
+        foreach ($this->produits() as $produit) {
+            if ('accessoires' !== $produit->getCategory()->getSlug() || str_starts_with($produit->getName(), 'Jeu de cordes')) {
+                continue;
+            }
+            self::assertNull($produit->getStringCount(), sprintf('« %s » ne doit pas avoir de nombre de cordes.', $produit->getName()));
+            self::assertFalse($produit->isLeftHanded(), sprintf('« %s » n\'est pas gaucher.', $produit->getName()));
+            self::assertSame(ProductCondition::New, $produit->getCondition(), sprintf('« %s » est neuf.', $produit->getName()));
+        }
+    }
+
+    public function testLaDouzeCordesADouzeCordes(): void
+    {
+        $produit = $this->em->getRepository(Product::class)->findOneBy(['name' => 'Douze cordes Americana']);
+
+        self::assertInstanceOf(Product::class, $produit);
+        self::assertSame(12, $produit->getStringCount(), 'La douze cordes doit avoir 12 cordes.');
+    }
+
+    public function testChaqueProduitDeLaStoryPasseLeValidateur(): void
+    {
+        $validateur = self::getContainer()->get(ValidatorInterface::class);
+
+        foreach ($this->produits() as $produit) {
+            $violations = $validateur->validate($produit);
+            self::assertCount(0, $violations, sprintf('« %s » doit être valide : %s', $produit->getName(), (string) $violations));
+        }
     }
 }

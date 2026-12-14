@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Enum\ProductCondition;
 use App\Exception\InsufficientStockException;
 use App\Repository\ProductRepository;
 use Doctrine\ORM\Mapping as ORM;
@@ -11,10 +12,12 @@ use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 use Vich\UploaderBundle\Mapping\Attribute as Vich;
 
 #[ORM\Entity(repositoryClass: ProductRepository::class)]
 #[ORM\Table(name: 'product')]
+#[ORM\Index(name: 'idx_product_brand', columns: ['brand'])]
 #[ORM\HasLifecycleCallbacks]
 #[Vich\Uploadable]
 class Product
@@ -43,6 +46,25 @@ class Product
     #[ORM\JoinColumn(nullable: false, onDelete: 'RESTRICT')]
     #[Assert\NotNull]
     private Category $category;
+
+    #[ORM\Column(length: 100, nullable: true)]
+    #[Assert\Length(max: 100)]
+    private ?string $brand = null;
+
+    #[ORM\Column(type: 'smallint', nullable: true, options: ['unsigned' => true])]
+    #[Assert\Range(min: 1800)]
+    private ?int $manufactureYear = null;
+
+    // Colonne « product_condition » : CONDITION est un mot réservé MariaDB.
+    #[ORM\Column(name: 'product_condition', length: 20, enumType: ProductCondition::class, options: ['default' => 'new'])]
+    private ProductCondition $condition = ProductCondition::New;
+
+    #[ORM\Column(options: ['default' => false])]
+    private bool $leftHanded = false;
+
+    #[ORM\Column(type: 'smallint', nullable: true, options: ['unsigned' => true])]
+    #[Assert\Range(min: 4, max: 12)]
+    private ?int $stringCount = null;
 
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $imageFilename = null;
@@ -158,6 +180,85 @@ class Product
         $this->category = $category;
 
         return $this;
+    }
+
+    public function getBrand(): ?string
+    {
+        return $this->brand;
+    }
+
+    public function setBrand(?string $brand): static
+    {
+        $brand = null === $brand ? null : trim($brand);
+        $this->brand = '' === $brand ? null : $brand;
+
+        return $this;
+    }
+
+    public function getManufactureYear(): ?int
+    {
+        return $this->manufactureYear;
+    }
+
+    public function setManufactureYear(?int $manufactureYear): static
+    {
+        $this->manufactureYear = $manufactureYear;
+
+        return $this;
+    }
+
+    public function getCondition(): ProductCondition
+    {
+        return $this->condition;
+    }
+
+    public function setCondition(ProductCondition $condition): static
+    {
+        $this->condition = $condition;
+
+        return $this;
+    }
+
+    public function isLeftHanded(): bool
+    {
+        return $this->leftHanded;
+    }
+
+    public function setLeftHanded(bool $leftHanded): static
+    {
+        $this->leftHanded = $leftHanded;
+
+        return $this;
+    }
+
+    public function getStringCount(): ?int
+    {
+        return $this->stringCount;
+    }
+
+    public function setStringCount(?int $stringCount): static
+    {
+        $this->stringCount = $stringCount;
+
+        return $this;
+    }
+
+    #[Assert\Callback]
+    public function validateManufactureYear(ExecutionContextInterface $context): void
+    {
+        $currentYear = (int) (new \DateTimeImmutable())->format('Y');
+
+        if (null !== $this->manufactureYear && $this->manufactureYear > $currentYear) {
+            $context->buildViolation("L'année de fabrication ne peut pas être postérieure à l'année en cours.")
+                ->atPath('manufactureYear')
+                ->addViolation();
+        }
+
+        if (ProductCondition::Vintage === $this->condition && null === $this->manufactureYear) {
+            $context->buildViolation("L'année de fabrication est obligatoire pour un instrument vintage.")
+                ->atPath('manufactureYear')
+                ->addViolation();
+        }
     }
 
     public function getImageFilename(): ?string
