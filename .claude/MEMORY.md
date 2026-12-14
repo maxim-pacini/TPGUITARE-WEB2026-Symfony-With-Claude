@@ -4,7 +4,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-14 14:44** — Branche `feature/05-install-buddles-migration`. Étapes 1 à 5 de `PLAN.md` terminées, plus les caractéristiques guitares sur `Product` (ADR 0002 : marque, année, état `ProductCondition`, gaucher, cordes ; migration `Version20261214134127`). Étapes 3 à 5 indexées mais **non commitées** ; caractéristiques guitares en partie non indexées. PHPUnit : 30 tests verts ; `verificateur` OK. Fiches du jour : `documentation-dev/2026-12-14_14-02_Etape-3-installation-des-bundles.md`, `documentation-dev/2026-12-14_14-13_Etape-4-modele-de-donnees.md`, `documentation-dev/2026-12-14_14-34_Etape-5-donnees-de-demo.md` et `documentation-dev/2026-12-14_14-44_Caracteristiques-guitares-Product.md`. Prochaine étape : étape 6 (catalogue, front public) de `PLAN.md` — décider d'abord des filtres exposés.
+- **2026-12-14 14:59** — Branche `feature/06-catalogue`. Étapes 1 à 6 de `PLAN.md` terminées ; étapes 1 à 5 et caractéristiques guitares commitées, étape 6 **non commitée**. Étape 6 : `dev-symfony` (catalogue « Lutherie du Marais » : `/`, `/categorie/{slug}`, `/produit/{uuid}`, pagination 12/page via `CatalogQuery` + `ProductCatalog`, filtre Twig `price`, composant `CategoryNav`, thème CSS), `testeur` (24 tests), `verificateur` OK — PHPUnit 54 tests verts. Fiche : `documentation-dev/2026-12-14_14-59_Etape-6-catalogue-public.md`. Prochaine étape : étape 7 (authentification, `dev-symfony` puis audit `auditeur-securite`) de `PLAN.md`.
 
 ## À faire
 
@@ -13,6 +13,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Installer les bundles de la stack (Vich, Liip, EasyAdmin 5, Symfony UX, fixtures + Foundry) — agent `dev-symfony` (2026-12-14)
 - [x] Concevoir et implémenter le modèle de données + migration initiale — `architecte`, `dev-symfony`, `migrations` (2026-12-14)
 - [x] Données de démo (Foundry) et base de test PHPUnit `app_test` — `testeur`, `devops` (2026-12-14)
+- [x] Catalogue public (liste paginée, filtre par catégorie, fiche produit, thème CSS) — `dev-symfony`, `testeur` (2026-12-14)
 - [ ] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs`
 - [ ] Mettre en place la CI GitHub Actions (préproduction)
 
@@ -33,6 +34,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Base de test : `app_test` (suffixe Doctrine), droits de l'utilisateur applicatif sur `app_test%` via le script d'init versionné `docker/database/init/01-test-database.sh` (volume neuf seulement ; sur un volume existant, rejouer le GRANT en root) — décision de l'utilisateur (2026-12-14).
 - Données de démo : une seule voie (`AppFixtures` → `AppStory`), images copiées depuis `fixtures/images/` en `demo-*` ; dossier d'uploads paramétré par `app.demo_uploads_dir` (`var/test-uploads` en env test) ; pas de commandes de démo avant le workflow (étape 9) (2026-12-14).
 - Caractéristiques des guitares sur `Product` (ADR `docs/architecture/decisions/0002-caracteristiques-guitares.md`) : `brand` `VARCHAR(100)` nullable indexé (pas d'entité `Brand`), `manufactureYear` `SMALLINT UNSIGNED` nullable (1800 ≤ année ≤ année courante, et obligatoire si état `vintage`, via `#[Assert\Callback]` — décision utilisateur), `condition` enum `App\Enum\ProductCondition` (`new`/`used`/`vintage`) non nullable défaut `new`, colonne `product_condition` (`CONDITION` réservé), `leftHanded` booléen défaut `false`, `stringCount` `SMALLINT UNSIGNED` nullable (4 à 12) ; aucune règle par catégorie ; pas de copie dans le snapshot `OrderItem` ; marques **fictives** dans les données de démo — décision utilisateur (2026-12-14).
+- Catalogue (étape 6) : filtre par **catégorie uniquement** (slug), pagination simple à 12 produits par page (Paginator Doctrine, sans bundle), CSS maison sobre via AssetMapper (sans framework CSS) — décision utilisateur (2026-12-14).
 
 ## Points ouverts
 
@@ -46,5 +48,6 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Tests unitaires restant à écrire par `testeur` : `OrderItemTest`, `OrderTest`, `UserTest`, `OrderReferenceGeneratorTest` (liste dans l'ADR 0001) ; `ProductTest` fait.
 - `docs/devops/docker-setup.md` à rédiger (`redacteur-docs`) : inclure la base de test (`app_test`, script d'init, GRANT manuel sur volume existant, `doctrine:database:create --env=test` + `migrations:migrate --env=test`).
 - Images de démo : silhouettes simples générées avec GD, à remplacer si on veut un rendu plus réaliste ; miniatures Liip (`public/media/cache`) non nettoyées au rechargement des fixtures.
-- Filtres du catalogue (marque, état, gaucher, cordes, plage d'années) : à décider à l'étape 6 (ADR 0002).
 - Libellés de `ProductCondition::label()` en français en dur : à passer en clés de traduction à l'étape de traduction.
+- Catalogue : page 404 non personnalisée en français ; pas de `<meta description>` ; nom de boutique « Lutherie du Marais » codé en dur dans `base.html.twig` ; contraste des couleurs non mesuré avec un outil ; `CategoryNav` fait une requête par page (cache possible plus tard).
+- Tests du catalogue : sélecteurs fondés sur des classes CSS (`.card`, `.badge-out`, `.placeholder`…) — renommer ces classes casse les tests ; pagination `rel=prev/next` et `aria-current` non testés.

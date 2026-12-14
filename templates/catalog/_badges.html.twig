@@ -1,0 +1,9 @@
+<ul class="badges">
+    <li class="badge badge-condition">{{ product.condition.label }}</li>
+    {% if product.leftHanded %}<li class="badge">Pour gaucher</li>{% endif %}
+    {% if product.stock == 0 %}
+        <li class="badge badge-out">Rupture de stock</li>
+    {% elseif product.stock == 1 %}
+        <li class="badge badge-last">Dernier exemplaire</li>
+    {% endif %}
+</ul>

@@ -1,0 +1,6 @@
+{# Paramètres : product, filter #}
+{% if product.imageFilename %}
+    <img src="{{ vich_uploader_asset(product, 'imageFile')|imagine_filter(filter) }}" alt="{{ product.name }}" loading="lazy">
+{% else %}
+    <div class="placeholder" role="img" aria-label="Pas d'image pour {{ product.name }}">Pas d'image</div>
+{% endif %}
