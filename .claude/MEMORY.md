@@ -4,13 +4,15 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-01 15:37** — Branche `feature/04-install-symfony`. Étapes 1 (stack Docker, commitée) et 2 de `PLAN.md` terminées. Étape 2 (agent `dev-symfony`) : squelette Symfony v7.4.25 LTS `--webapp` (AssetMapper, ux-turbo, Doctrine, maker…) sous PHP 8.5.13, `.env` relié à MariaDB (`database`) et Mailpit (`smtp://mailer:1025`), connexion BDD vérifiée, page « Welcome to Symfony! » sur :8000 (HTTP 404 faute de route), `verificateur` OK. Fiches : `documentation-dev/2026-12-01_15-37_Etape-2-squelette-Symfony.md` et `documentation-dev/2026-12-01_15-45_APP_SECRET-et-PHP-8-5.md` (`APP_SECRET` sorti du dépôt vers `.env.local`, `php >=8.5`). Aucun test écrit. Prochaine étape : étape 3 (installation des bundles) de `PLAN.md`.
+- **2026-12-14 14:34** — Branche `feature/05-install-buddles-migration`. Étapes 1 à 5 de `PLAN.md` terminées ; étapes 3 et 4 indexées mais **non commitées**, étape 5 non indexée. Étape 5 : `testeur` (factories `User`/`Category`/`Product`, `AppStory` avec 5 catégories, 34 produits, comptes `admin@demo.test` / `client@demo.test` mot de passe `demo1234`, images versionnées dans `fixtures/images/`), `devops` (base de test `app_test`, script `docker/database/init/01-test-database.sh`), `AppStoryTest` 7 tests verts, `verificateur` OK. Fiches : `documentation-dev/2026-12-14_14-02_Etape-3-installation-des-bundles.md`, `documentation-dev/2026-12-14_14-13_Etape-4-modele-de-donnees.md` et `documentation-dev/2026-12-14_14-34_Etape-5-donnees-de-demo.md`. Prochaine étape : étape 6 (catalogue, front public) de `PLAN.md`.
 
 ## À faire
 
 - [x] Créer la stack Docker de dev (`compose.yaml` : `nginx`, `php` 8.5-fpm, `database` MariaDB 11.4, `phpmyadmin`, `mailer` Mailpit) — agent `devops` (2026-12-01)
 - [x] Générer le squelette Symfony 7.4 LTS `--webapp` — agent `dev-symfony` (2026-12-01)
-- [ ] Installer les bundles de la stack (Vich, Liip, EasyAdmin 5, Symfony UX, fixtures + Foundry)
+- [x] Installer les bundles de la stack (Vich, Liip, EasyAdmin 5, Symfony UX, fixtures + Foundry) — agent `dev-symfony` (2026-12-14)
+- [x] Concevoir et implémenter le modèle de données + migration initiale — `architecte`, `dev-symfony`, `migrations` (2026-12-14)
+- [x] Données de démo (Foundry) et base de test PHPUnit `app_test` — `testeur`, `devops` (2026-12-14)
 - [ ] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs`
 - [ ] Mettre en place la CI GitHub Actions (préproduction)
 
@@ -23,10 +25,24 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Public cible : passionnés de musique et collectionneurs d'instruments rares ; vente de matériel pour guitare (2026-12-01).
 - Langues de la future traduction : anglais, espagnol, néerlandais (2026-12-01).
 - Aucun secret versionné, même de dev : `APP_SECRET` uniquement dans `.env.local` (chaque poste crée le sien, commande dans `.env.dev`) ; `composer.json` exige `php >=8.5` (2026-12-01).
+- Classement des produits : entité `Category` (nom, slug) reliée en ManyToOne à `Product`, gérée dans EasyAdmin (ex. : électrique, acoustique, classique, basse, accessoires) — décision de l'utilisateur (2026-12-14).
+- Modèle de données (ADR `docs/architecture/decisions/0001-modele-de-donnees.md`, schéma `docs/architecture/database-schema.md`) : UUIDv7 généré dans le constructeur pour `User`/`Product`/`Order`, id entier pour `Category` (URL par slug unique) et `OrderItem` ; montants `INT UNSIGNED` en centimes ; `OrderItem` snapshot construit par `Order::addItem()`, lien `product` nullable `ON DELETE SET NULL` ; images Vich conservées (`delete_on_update`/`delete_on_remove` à `false`) ; pas d'adresse de livraison (2026-12-14).
+- Statut de commande : `Order::$status` (`OrderStatus`) sans setter, écrit uniquement par le marking store dédié `App\Workflow\OrderStatusMarkingStore` du workflow `order_process` (2026-12-14).
+- Décisions utilisateur sur le modèle : compte obligatoire pour commander (`Order.customer` non nullable) ; `User::firstName` et `User::lastName` obligatoires ; catégorie obligatoire sur `Product` ; prix TTC, pas d'adresse de livraison, nettoyage des images orphelines reporté, transitions fixées à l'étape 9 (2026-12-14).
+- Référence de commande `CMD-AAAA-NNNNNN` (`Order::reference`, unique, l'UUID reste l'identifiant d'URL) : attribuée à la création de la commande, dans sa transaction, par un compteur annuel atomique (`order_reference_counter`, `INSERT ... ON DUPLICATE KEY UPDATE ... LAST_INSERT_ID()`) via `App\Service\OrderReferenceGenerator` — ADR 0001, décision 9 (2026-12-14).
+- Base de test : `app_test` (suffixe Doctrine), droits de l'utilisateur applicatif sur `app_test%` via le script d'init versionné `docker/database/init/01-test-database.sh` (volume neuf seulement ; sur un volume existant, rejouer le GRANT en root) — décision de l'utilisateur (2026-12-14).
+- Données de démo : une seule voie (`AppFixtures` → `AppStory`), images copiées depuis `fixtures/images/` en `demo-*` ; dossier d'uploads paramétré par `app.demo_uploads_dir` (`var/test-uploads` en env test) ; pas de commandes de démo avant le workflow (étape 9) (2026-12-14).
 
 ## Points ouverts
 
-- Entité catégorie / type d'instrument (ex. : électrique, acoustique, classique, basse, accessoires) : **à décider à l'étape 4** — ne pas inventer.
 - Docker sous WSL : `~/.docker/config.json` contient `"credsStore": "desktop.exe"`, qui fait échouer les `pull`/`build` (`exec format error`). Retirer cette ligne ou utiliser un `DOCKER_CONFIG` vide ; à documenter dans `docs/devops/docker-setup.md`.
 - Imagick non installé dans l'image `php` (`gd` suffit pour LiipImagine) ; tag Mailpit `latest` à épingler.
 - `config/bundles.php`, `config/preload.php`, `config/reference.php` sans `declare(strict_types=1);` : fichiers réécrits par Flex, laissés tels quels.
+- Routes EasyAdmin importées par la recette, mais aucun contrôle d'accès `ROLE_ADMIN` : à poser avec le Dashboard. Mapping Vich et filtre Liip validés par les fixtures (nginx 200, miniature générée) ; upload HTTP réel à tester avec l'admin.
+- `config/packages/security.yaml` encore sur le provider `users_in_memory` : à relier à l'entité `User` (provider entity, propriété `email`) à l'étape d'authentification.
+- Table `messenger_messages` créée par la migration initiale (transport Doctrine de Messenger, `--webapp`) : conservée par défaut (utile pour l'envoi asynchrone des emails) ; à retirer seulement sur décision.
+- Commandes de démo (étape 9) : les références de commande doivent passer par `OrderReferenceGenerator` (ou initialiser `order_reference_counter` en cohérence) ; changer les statuts par le workflow, jamais en forçant la propriété.
+- Tests unitaires à écrire par `testeur` : `OrderItemTest`, `OrderTest`, `ProductTest`, `UserTest`, `OrderReferenceGeneratorTest` (liste dans l'ADR 0001).
+- Champs propres aux guitares sur `Product` (marque, année, état neuf/occasion/vintage, gaucher, nombre de cordes) : non présents, à décider par l'utilisateur de préférence avant l'étape 6.
+- `docs/devops/docker-setup.md` à rédiger (`redacteur-docs`) : inclure la base de test (`app_test`, script d'init, GRANT manuel sur volume existant, `doctrine:database:create --env=test` + `migrations:migrate --env=test`).
+- Images de démo : silhouettes simples générées avec GD, à remplacer si on veut un rendu plus réaliste ; miniatures Liip (`public/media/cache`) non nettoyées au rechargement des fixtures.
