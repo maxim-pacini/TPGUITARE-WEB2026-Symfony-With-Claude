@@ -47,7 +47,7 @@ final class PaymentProcessorAbandonTest extends KernelTestCase
         self::getContainer()->get(PaymentProcessor::class)->abandon($commande);
 
         $this->em()->clear();
-        self::assertSame(OrderStatus::Cancelled, $this->em()->find(Order::class, $commande->getId())->getStatus());
+        self::assertSame(OrderStatus::Cancelled, $this->em()->find(Order::class, $commande->getId())?->getStatus());
     }
 
     public function testAnnulationDUneCommandePayeeEstRefusee(): void

@@ -22,6 +22,12 @@ use Vich\UploaderBundle\Mapping\Attribute as Vich;
 #[Vich\Uploadable]
 class Product
 {
+    /** Prix maximal : 40 000 € ; × 999 (quantité max du panier) reste sous la capacité d'un `INT UNSIGNED` (4 294 967 295). */
+    public const int MAX_PRICE_IN_CENTS = 4_000_000;
+
+    /** Stock maximal d'un produit. */
+    public const int MAX_STOCK = 100_000;
+
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME)]
     private Uuid $id;
@@ -36,10 +42,12 @@ class Product
 
     #[ORM\Column(options: ['unsigned' => true])]
     #[Assert\Positive]
+    #[Assert\LessThanOrEqual(value: self::MAX_PRICE_IN_CENTS, message: 'Le prix ne peut pas dépasser 40 000 €.')]
     private int $priceInCents;
 
     #[ORM\Column(options: ['unsigned' => true, 'default' => 0])]
     #[Assert\PositiveOrZero]
+    #[Assert\LessThanOrEqual(value: self::MAX_STOCK, message: 'Le stock ne peut pas dépasser 100 000.')]
     private int $stock = 0;
 
     #[ORM\ManyToOne]
@@ -70,7 +78,20 @@ class Product
     private ?string $imageFilename = null;
 
     #[Vich\UploadableField(mapping: 'products', fileNameProperty: 'imageFilename')]
-    #[Assert\Image(maxSize: '5M', mimeTypes: ['image/jpeg', 'image/png', 'image/webp'])]
+    #[Assert\Image(
+        maxSize: '5M',
+        mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
+        maxWidth: 6000,
+        maxHeight: 6000,
+        maxPixels: 24_000_000,
+        detectCorrupted: true,
+        maxSizeMessage: 'Le fichier est trop volumineux ({{ size }} {{ suffix }}). La taille maximale autorisée est {{ limit }} {{ suffix }}.',
+        mimeTypesMessage: 'Format d\'image non autorisé : JPEG, PNG ou WebP uniquement.',
+        maxWidthMessage: 'L\'image est trop large ({{ width }} px) : {{ max_width }} px maximum.',
+        maxHeightMessage: 'L\'image est trop haute ({{ height }} px) : {{ max_height }} px maximum.',
+        maxPixelsMessage: 'L\'image contient trop de pixels ({{ pixels }}) : {{ max_pixels }} maximum.',
+        corruptedMessage: 'Le fichier image est corrompu ou illisible.',
+    )]
     private ?File $imageFile = null;
 
     #[ORM\Column(type: 'datetime_immutable')]
@@ -151,7 +172,7 @@ class Product
             throw new \InvalidArgumentException('La quantité à retirer doit être supérieure ou égale à 1.');
         }
         if ($quantity > $this->stock) {
-            throw new InsufficientStockException(sprintf('Stock insuffisant pour "%s" : %d demandé(s), %d disponible(s).', $this->name, $quantity, $this->stock));
+            throw new InsufficientStockException(\sprintf('Stock insuffisant pour "%s" : %d demandé(s), %d disponible(s).', $this->name, $quantity, $this->stock));
         }
 
         $this->stock -= $quantity;

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Controller\Admin;
 
 use App\Entity\Order;
-use App\Entity\Product;
 use App\Factory\ProductFactory;
 use App\Factory\UserFactory;
 use App\Tests\Support\CreeCommandes;
@@ -43,8 +42,8 @@ final class AdminCommandesTest extends AdminWebTestCase
     {
         $crawler = $this->client->request('GET', $this->url($commande));
         self::assertResponseIsSuccessful();
-        $champ = $crawler->filter(sprintf('form[action$="/%s"] input[name="_token"]', $action));
-        self::assertCount(1, $champ, sprintf('L\'action « %s » doit être proposée avec un jeton.', $action));
+        $champ = $crawler->filter(\sprintf('form[action$="/%s"] input[name="_token"]', $action));
+        self::assertCount(1, $champ, \sprintf('L\'action « %s » doit être proposée avec un jeton.', $action));
 
         return (string) $champ->attr('value');
     }
@@ -62,7 +61,7 @@ final class AdminCommandesTest extends AdminWebTestCase
         self::assertResponseRedirects($this->client->getResponse()->headers->get('Location'));
         self::assertStringContainsString($this->url($commande), (string) $this->client->getResponse()->headers->get('Location'), 'Retour sur le détail de la commande.');
         $texte = $this->texteApresRedirection();
-        self::assertStringContainsString(sprintf('La commande %s est marquée comme expédiée.', $commande->getReference()), $texte);
+        self::assertStringContainsString(\sprintf('La commande %s est marquée comme expédiée.', $commande->getReference()), $texte);
         self::assertSame('shipped', $this->statutEnBase($commande));
     }
 
@@ -262,8 +261,8 @@ final class AdminCommandesTest extends AdminWebTestCase
         foreach ([$this->url($commande), '/admin/order'] as $page) {
             $crawler = $this->client->request('GET', $page);
             self::assertResponseIsSuccessful();
-            self::assertCount($expedier ? 1 : 0, $crawler->filter('form[action$="/ship"]'), sprintf('Action « ship » sur %s.', $page));
-            self::assertCount($rembourser ? 1 : 0, $crawler->filter('form[action$="/refund"]'), sprintf('Action « refund » sur %s.', $page));
+            self::assertCount($expedier ? 1 : 0, $crawler->filter('form[action$="/ship"]'), \sprintf('Action « ship » sur %s.', $page));
+            self::assertCount($rembourser ? 1 : 0, $crawler->filter('form[action$="/refund"]'), \sprintf('Action « refund » sur %s.', $page));
         }
     }
 
@@ -280,10 +279,10 @@ final class AdminCommandesTest extends AdminWebTestCase
         $crawler = $this->client->request('GET', $this->url($commande));
 
         foreach (['ship', 'refund'] as $action) {
-            $bouton = $crawler->filter(sprintf('form[action$="/%s"] button', $action));
+            $bouton = $crawler->filter(\sprintf('form[action$="/%s"] button', $action));
             self::assertCount(1, $bouton);
             $soumet = 'submit' === $bouton->attr('type') || 'true' === $bouton->attr('data-action-confirmation');
-            self::assertTrue($soumet, sprintf('Le bouton « %s » (type=%s) ne soumet pas son formulaire dans un navigateur.', $action, (string) $bouton->attr('type')));
+            self::assertTrue($soumet, \sprintf('Le bouton « %s » (type=%s) ne soumet pas son formulaire dans un navigateur.', $action, (string) $bouton->attr('type')));
         }
     }
 

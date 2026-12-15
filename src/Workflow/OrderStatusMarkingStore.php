@@ -32,7 +32,7 @@ final class OrderStatusMarkingStore implements MarkingStoreInterface
 
         $places = array_keys($marking->getPlaces());
         if (1 !== \count($places)) {
-            throw new \InvalidArgumentException(sprintf('Une commande doit avoir exactement un statut, %d reçu(s).', \count($places)));
+            throw new \InvalidArgumentException(\sprintf('Une commande doit avoir exactement un statut, %d reçu(s).', \count($places)));
         }
 
         $status = OrderStatus::from((string) $places[0]);
@@ -49,7 +49,7 @@ final class OrderStatusMarkingStore implements MarkingStoreInterface
     private function assertOrder(object $subject): Order
     {
         if (!$subject instanceof Order) {
-            throw new \InvalidArgumentException(sprintf('Le sujet doit être une instance de "%s", "%s" reçu.', Order::class, $subject::class));
+            throw new \InvalidArgumentException(\sprintf('Le sujet doit être une instance de "%s", "%s" reçu.', Order::class, $subject::class));
         }
 
         return $subject;

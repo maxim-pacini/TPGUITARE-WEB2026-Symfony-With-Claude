@@ -15,7 +15,7 @@ final class OrderStatusEncapsulationTest extends TestCase
     public function testOrderNAPasDeSetStatusPublic(): void
     {
         foreach (['setStatus', 'setState', 'setMarking'] as $nom) {
-            self::assertFalse(method_exists(Order::class, $nom) && (new \ReflectionMethod(Order::class, $nom))->isPublic(), sprintf('Order ne doit pas exposer « %s() ».', $nom));
+            self::assertFalse(method_exists(Order::class, $nom) && (new \ReflectionMethod(Order::class, $nom))->isPublic(), \sprintf('Order ne doit pas exposer « %s() ».', $nom));
         }
     }
 

@@ -10,9 +10,9 @@ use App\Payment\PaymentProcessor;
 use App\Security\Voter\OrderVoter;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
@@ -59,7 +59,7 @@ final class FakePaymentController extends AbstractController
             return $this->backToOrder($order);
         }
 
-        $this->addFlash('success', sprintf('Paiement accepté : la commande %s est payée. Un email de confirmation vous sera envoyé.', $order->getReference()));
+        $this->addFlash('success', \sprintf('Paiement accepté : la commande %s est payée. Un email de confirmation vous sera envoyé.', $order->getReference()));
 
         return $this->backToOrder($order);
     }
@@ -86,7 +86,7 @@ final class FakePaymentController extends AbstractController
 
         try {
             $processor->abandon($order);
-            $this->addFlash('success', sprintf('Paiement abandonné : la commande %s a été annulée.', $order->getReference()));
+            $this->addFlash('success', \sprintf('Paiement abandonné : la commande %s a été annulée.', $order->getReference()));
         } catch (PaymentRefusedException $e) {
             $this->addFlash('error', implode(' ', $e->getReasons()));
         }

@@ -36,7 +36,9 @@ final class ProductCatalogTest extends KernelTestCase
         self::assertCount(12, $page->products);
         self::assertFalse($page->hasPrevious());
         self::assertTrue($page->hasNext());
-        self::assertCount(1, $this->catalog->getPage(3)->products, 'La dernière page ne contient qu\'un produit.');
+        $derniere = $this->catalog->getPage(3);
+        self::assertNotNull($derniere);
+        self::assertCount(1, $derniere->products, 'La dernière page ne contient qu\'un produit.');
     }
 
     public function testPageAuDelaDeLaDerniereRetourneNull(): void
@@ -73,7 +75,7 @@ final class ProductCatalogTest extends KernelTestCase
             self::assertSame($acoustiques->getId(), $produit->getCategory()->getId());
         }
 
-        self::assertSame(2, $this->catalog->getPage(1, $electriques)->totalPages);
+        self::assertSame(2, $this->catalog->getPage(1, $electriques)?->totalPages);
     }
 
     public function testTriStableSansDoublonEntrePages(): void
@@ -82,7 +84,9 @@ final class ProductCatalogTest extends KernelTestCase
 
         $ids = [];
         foreach ([1, 2, 3] as $numero) {
-            foreach ($this->catalog->getPage($numero)->products as $produit) {
+            $page = $this->catalog->getPage($numero);
+            self::assertNotNull($page);
+            foreach ($page->products as $produit) {
                 $ids[] = $produit->getId()->toRfc4122();
             }
         }

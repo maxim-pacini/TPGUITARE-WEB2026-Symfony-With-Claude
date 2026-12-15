@@ -100,7 +100,7 @@ final class CheckoutServiceTest extends KernelTestCase
         $this->checkout->placeOrder($this->client);
         $this->em->clear();
 
-        self::assertSame(5, $this->em->find(Product::class, $produit->getId())->getStock());
+        self::assertSame(5, $this->em->find(Product::class, $produit->getId())?->getStock());
     }
 
     public function testProduitSupprimeLeveCartChangedEtLaisseLePanierIntact(): void

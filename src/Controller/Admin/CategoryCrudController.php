@@ -7,12 +7,12 @@ namespace App\Controller\Admin;
 use App\Entity\Category;
 use App\Repository\CategoryRepository;
 use App\Repository\ProductRepository;
-use EasyCorp\Bundle\EasyAdminBundle\Config\KeyValueStore;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
+use EasyCorp\Bundle\EasyAdminBundle\Config\KeyValueStore;
 use EasyCorp\Bundle\EasyAdminBundle\Context\AdminContext;
-use EasyCorp\Bundle\EasyAdminBundle\Dto\BatchActionDto;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
+use EasyCorp\Bundle\EasyAdminBundle\Dto\BatchActionDto;
 use EasyCorp\Bundle\EasyAdminBundle\Exception\EntityRemoveException;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
@@ -20,6 +20,9 @@ use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
+/**
+ * @extends AbstractCrudController<Category>
+ */
 #[IsGranted('ROLE_ADMIN')]
 final class CategoryCrudController extends AbstractCrudController
 {
@@ -99,7 +102,7 @@ final class CategoryCrudController extends AbstractCrudController
 
     private function refuserSuppression(mixed $category, string $prefixe = ''): Response
     {
-        $this->addFlash('danger', $prefixe.sprintf(
+        $this->addFlash('danger', $prefixe.\sprintf(
             'La catégorie « %s » contient des produits : déplacez-les vers une autre catégorie avant de la supprimer.',
             $category instanceof Category ? $category->getName() : '',
         ));

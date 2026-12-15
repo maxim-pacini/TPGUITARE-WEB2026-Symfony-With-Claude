@@ -40,7 +40,7 @@ class OrderItem
     private readonly int $quantity;
 
     /**
-     * @internal Construit uniquement par {@see Order::addItem()}.
+     * @internal construit uniquement par {@see Order::addItem()}
      */
     public function __construct(Order $order, Product $product, int $quantity)
     {

@@ -6,6 +6,7 @@ namespace App\Tests\Controller\Admin;
 
 use App\Entity\User;
 use App\Factory\UserFactory;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 
 final class AdminComptesTest extends AdminWebTestCase
 {
@@ -57,7 +58,9 @@ final class AdminComptesTest extends AdminWebTestCase
         $cible = UserFactory::createOne(['email' => 'cible@example.test']);
         $this->connecterAdmin();
         $formulaire = $this->formulaire($this->url($cible, '/edit'), 'User');
-        $formulaire['User[isBlocked]']->tick();
+        $case = $formulaire['User[isBlocked]'];
+        \assert($case instanceof ChoiceFormField);
+        $case->tick();
 
         $this->soumettre($formulaire);
 
@@ -73,7 +76,9 @@ final class AdminComptesTest extends AdminWebTestCase
         $cible = UserFactory::new()->bloque()->create(['email' => 'cible@example.test']);
         $this->connecterAdmin();
         $formulaire = $this->formulaire($this->url($cible, '/edit'), 'User');
-        $formulaire['User[isBlocked]']->untick();
+        $case = $formulaire['User[isBlocked]'];
+        \assert($case instanceof ChoiceFormField);
+        $case->untick();
 
         $this->soumettre($formulaire);
 
@@ -87,7 +92,9 @@ final class AdminComptesTest extends AdminWebTestCase
     {
         $admin = $this->connecterAdmin();
         $formulaire = $this->formulaire($this->url($admin, '/edit'), 'User');
-        $formulaire['User[isBlocked]']->tick();
+        $case = $formulaire['User[isBlocked]'];
+        \assert($case instanceof ChoiceFormField);
+        $case->tick();
 
         $this->soumettre($formulaire);
 
@@ -155,5 +162,46 @@ final class AdminComptesTest extends AdminWebTestCase
         self::assertSame($avant['roles'], $apres['roles'], 'Les rôles ne doivent pas changer.');
         self::assertSame($avant['password'], $apres['password'], 'Le mot de passe ne doit pas changer.');
         self::assertSame('cible@example.test', $apres['email'], 'L\'email ne doit pas changer.');
+    }
+
+    public function testLaListeNAffichePasDInterrupteurDeBlocage(): void
+    {
+        UserFactory::createOne();
+        $this->connecterAdmin();
+
+        $this->client->request('GET', '/admin/user');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('.form-switch input[type="checkbox"], input.form-check-input[role="switch"]');
+    }
+
+    public function testUpdateEntityRefuseLAutoBlocageMemeSansPasserParLeFormulaire(): void
+    {
+        $admin = UserFactory::new()->admin()->create();
+        $securite = $this->createStub(\Symfony\Bundle\SecurityBundle\Security::class);
+        $securite->method('getUser')->willReturn($admin);
+        $controleur = new \App\Controller\Admin\UserCrudController($securite);
+        $em = $this->createMock(\Doctrine\ORM\EntityManagerInterface::class);
+        $em->expects(self::never())->method('flush');
+        $em->expects(self::once())->method('refresh')->with($admin);
+
+        $admin->setIsBlocked(true);
+
+        $this->expectException(\DomainException::class);
+        $controleur->updateEntity($em, $admin);
+    }
+
+    public function testUpdateEntityAutoriseLeBlocageDUnAutreCompte(): void
+    {
+        $admin = UserFactory::new()->admin()->create();
+        $autre = UserFactory::createOne();
+        $securite = $this->createStub(\Symfony\Bundle\SecurityBundle\Security::class);
+        $securite->method('getUser')->willReturn($admin);
+        $controleur = new \App\Controller\Admin\UserCrudController($securite);
+        $em = $this->createMock(\Doctrine\ORM\EntityManagerInterface::class);
+        $em->expects(self::once())->method('flush');
+
+        $autre->setIsBlocked(true);
+        $controleur->updateEntity($em, $autre);
     }
 }

@@ -123,15 +123,15 @@ final class CatalogControllerTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/');
 
-        $carte = fn (string $nom) => $crawler->filter('article.card')->reduce(
+        $carte = static fn (string $nom) => $crawler->filter('article.card')->reduce(
             static fn ($n) => str_contains($n->filter('h2')->text(), $nom),
         );
 
         self::assertStringContainsString('Rupture de stock', $carte('Rupture')->filter('.badges')->text());
         self::assertStringContainsString('Dernier exemplaire', $carte('Dernier')->filter('.badges')->text());
         self::assertStringContainsString('Pour gaucher', $carte('Gaucher')->filter('.badges')->text());
-        self::assertSame(1, $carte('Rupture')->filter('.badge-out')->count());
-        self::assertSame(1, $carte('Dernier')->filter('.badge-last')->count());
+        self::assertCount(1, $carte('Rupture')->filter('.badge-out'));
+        self::assertCount(1, $carte('Dernier')->filter('.badge-last'));
         $texteNormal = $carte('Normal')->filter('.badges')->text();
         self::assertStringNotContainsString('Rupture de stock', $texteNormal);
         self::assertStringNotContainsString('Dernier exemplaire', $texteNormal);

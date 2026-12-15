@@ -78,9 +78,9 @@ final readonly class PaymentProcessor
         foreach ($order->getItems() as $index => $item) {
             $product = $item->getProduct();
             if (null === $product || isset($missing[$index])) {
-                $reasons[] = sprintf('« %s » n\'est plus au catalogue.', $item->getProductName());
+                $reasons[] = \sprintf('« %s » n\'est plus au catalogue.', $item->getProductName());
             } elseif ($product->getStock() < $item->getQuantity()) {
-                $reasons[] = sprintf(
+                $reasons[] = \sprintf(
                     'Stock insuffisant pour « %s » (%d demandé(s), %d disponible(s)).',
                     $item->getProductName(),
                     $item->getQuantity(),

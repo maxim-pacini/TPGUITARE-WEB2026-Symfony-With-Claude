@@ -71,7 +71,7 @@ final class OrderShipperTest extends KernelTestCase
 
         try {
             $this->expediteur()->ship($commande);
-            self::fail(sprintf('L\'expédition depuis « %s » aurait dû être refusée.', $statut));
+            self::fail(\sprintf('L\'expédition depuis « %s » aurait dû être refusée.', $statut));
         } catch (OrderNotShippableException $e) {
             self::assertStringContainsString('doit être payée', $e->getMessage());
         }

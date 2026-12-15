@@ -32,7 +32,7 @@ final class AdminAccesTest extends AdminWebTestCase
     {
         $this->client->request('GET', $url);
 
-        self::assertResponseRedirects('http://localhost/connexion', null, sprintf('%s doit rediriger un anonyme vers la connexion.', $url));
+        self::assertResponseRedirects('http://localhost/connexion', null, \sprintf('%s doit rediriger un anonyme vers la connexion.', $url));
     }
 
     #[DataProvider('pagesIndex')]
@@ -42,7 +42,7 @@ final class AdminAccesTest extends AdminWebTestCase
 
         $this->client->request('GET', $url);
 
-        self::assertResponseStatusCodeSame(403, sprintf('%s doit être interdit à un simple client.', $url));
+        self::assertResponseStatusCodeSame(403, \sprintf('%s doit être interdit à un simple client.', $url));
     }
 
     #[DataProvider('pagesIndex')]
@@ -52,7 +52,7 @@ final class AdminAccesTest extends AdminWebTestCase
 
         $this->client->request('GET', $url);
 
-        self::assertResponseIsSuccessful(sprintf('%s doit s\'afficher pour un administrateur.', $url));
+        self::assertResponseIsSuccessful(\sprintf('%s doit s\'afficher pour un administrateur.', $url));
     }
 
     public function testActionsDEcritureInterditesAuxClients(): void

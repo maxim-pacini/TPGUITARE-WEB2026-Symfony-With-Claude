@@ -19,7 +19,7 @@ final class AdminTableauDeBordTest extends AdminWebTestCase
         $carte = $this->client->getCrawler()->filter('.card')->reduce(
             static fn ($c): bool => str_contains($c->text(), $libelle),
         );
-        self::assertCount(1, $carte, sprintf('La carte « %s » doit exister.', $libelle));
+        self::assertCount(1, $carte, \sprintf('La carte « %s » doit exister.', $libelle));
 
         return trim(str_replace("\u{00A0}", ' ', $carte->filter('.display-6')->text()));
     }

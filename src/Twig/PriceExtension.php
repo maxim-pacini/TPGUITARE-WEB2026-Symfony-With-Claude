@@ -23,6 +23,6 @@ final class PriceExtension
         $remainder = $abs % 100;
 
         // number_format ne reçoit qu'un entier : aucun arrondi flottant.
-        return sprintf("%s%s,%02d\u{00A0}€", $sign, number_format($euros, 0, '', "\u{202F}"), $remainder);
+        return \sprintf("%s%s,%02d\u{00A0}€", $sign, number_format($euros, 0, '', "\u{202F}"), $remainder);
     }
 }

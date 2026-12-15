@@ -85,7 +85,7 @@ final class AppStoryCommandesTest extends KernelTestCase
                 $somme += $ligne->getUnitPriceInCents() * $ligne->getQuantity();
             }
             self::assertGreaterThan(0, $commande->getItems()->count(), 'Une commande de démo ne doit pas être vide.');
-            self::assertSame($somme, $commande->getTotalInCents(), sprintf('Total incohérent pour %s.', $commande->getReference()));
+            self::assertSame($somme, $commande->getTotalInCents(), \sprintf('Total incohérent pour %s.', $commande->getReference()));
         }
     }
 
@@ -109,7 +109,7 @@ final class AppStoryCommandesTest extends KernelTestCase
         $vendus = [];
         foreach ($this->commandes() as $commande) {
             foreach ($commande->getItems() as $ligne) {
-                $stocks[$ligne->getProductName()] = $ligne->getProduct()->getStock();
+                $stocks[$ligne->getProductName()] = $ligne->getProduct()?->getStock();
                 $vendus[$ligne->getProductName()] ??= 0;
                 if (\in_array($commande->getStatus(), [OrderStatus::Paid, OrderStatus::Shipped], true)) {
                     $vendus[$ligne->getProductName()] += $ligne->getQuantity();
@@ -125,7 +125,7 @@ final class AppStoryCommandesTest extends KernelTestCase
 
         self::assertNotSame([], $stocks);
         foreach ($stocks as $nom => $stock) {
-            self::assertSame($attendus[$nom] - $vendus[$nom], $stock, sprintf('Stock incohérent pour « %s ».', $nom));
+            self::assertSame($attendus[$nom] - $vendus[$nom], $stock, \sprintf('Stock incohérent pour « %s ».', $nom));
         }
     }
 
@@ -147,8 +147,8 @@ final class AppStoryCommandesTest extends KernelTestCase
 
         foreach ($attendus as $nom => $stock) {
             $produit = $this->em->getRepository(Product::class)->findOneBy(['name' => $nom]);
-            self::assertInstanceOf(Product::class, $produit, sprintf('Produit « %s » introuvable.', $nom));
-            self::assertSame($stock, $produit->getStock(), sprintf('Stock attendu pour « %s ».', $nom));
+            self::assertInstanceOf(Product::class, $produit, \sprintf('Produit « %s » introuvable.', $nom));
+            self::assertSame($stock, $produit->getStock(), \sprintf('Stock attendu pour « %s ».', $nom));
         }
     }
 }

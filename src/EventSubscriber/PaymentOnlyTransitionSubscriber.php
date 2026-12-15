@@ -34,11 +34,7 @@ final class PaymentOnlyTransitionSubscriber implements EventSubscriberInterface
         }
 
         if (true !== ($event->getContext()[PaymentProcessor::CONTEXT_KEY] ?? null)) {
-            throw new \LogicException(sprintf(
-                'La transition « %s » ne peut être appliquée que par %s (verrou du stock et envoi de l\'email après commit).',
-                $event->getTransition()?->getName() ?? '?',
-                PaymentProcessor::class,
-            ));
+            throw new \LogicException(\sprintf('La transition « %s » ne peut être appliquée que par %s (verrou du stock et envoi de l\'email après commit).', $event->getTransition()?->getName() ?? '?', PaymentProcessor::class));
         }
     }
 }

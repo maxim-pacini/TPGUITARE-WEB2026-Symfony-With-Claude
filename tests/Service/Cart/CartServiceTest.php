@@ -265,7 +265,7 @@ final class CartServiceTest extends KernelTestCase
         $this->cart->remove($p);
         $this->em->clear();
 
-        self::assertSame(7, $this->em->find(Product::class, $p->getId())->getStock());
+        self::assertSame(7, $this->em->find(Product::class, $p->getId())?->getStock());
     }
 
     public function testUneQuantiteGigantesqueEstPlafonneeSansErreur(): void

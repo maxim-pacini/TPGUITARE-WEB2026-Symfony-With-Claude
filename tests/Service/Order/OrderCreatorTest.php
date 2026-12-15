@@ -47,6 +47,7 @@ final class OrderCreatorTest extends KernelTestCase
         self::assertSame($client->getId()->toRfc4122(), $commande->getCustomer()->getId()->toRfc4122());
 
         $ligne = $commande->getItems()->first();
+        self::assertNotFalse($ligne);
         self::assertSame('Guitare test', $ligne->getProductName());
         self::assertSame('g.jpg', $ligne->getProductImage());
         self::assertSame(149900, $ligne->getUnitPriceInCents());
@@ -73,7 +74,7 @@ final class OrderCreatorTest extends KernelTestCase
         $this->creator->create(UserFactory::createOne(), [new OrderLine($produit, 3)]);
         $this->em->clear();
 
-        self::assertSame(4, $this->em->find(Product::class, $produit->getId())->getStock(), 'Le stock est décrémenté au paiement, pas à la création.');
+        self::assertSame(4, $this->em->find(Product::class, $produit->getId())?->getStock(), 'Le stock est décrémenté au paiement, pas à la création.');
     }
 
     public function testListeVideRefusee(): void
@@ -124,7 +125,9 @@ final class OrderCreatorTest extends KernelTestCase
         $this->em->clear();
 
         $rechargee = $this->em->find(Order::class, $id);
+        self::assertNotNull($rechargee);
         $ligne = $rechargee->getItems()->first();
+        self::assertNotFalse($ligne);
         self::assertSame(10000, $ligne->getUnitPriceInCents(), 'Le prix figé ne doit pas suivre le produit.');
         self::assertSame('Ancien nom', $ligne->getProductName());
         self::assertSame(20000, $rechargee->getTotalInCents());

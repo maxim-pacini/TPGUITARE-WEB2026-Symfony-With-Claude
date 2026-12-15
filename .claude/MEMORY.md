@@ -4,12 +4,10 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-15 14:45** — Branche `feature/11-back-office`. Étapes 1 à 10 commitées. **Étape 11 (back-office EasyAdmin) terminée et vérifiée, en attente du commit par l'utilisateur.**
-  - M2 soldé (pay/refund réservés à `PaymentProcessor`), Dashboard + CRUD Produits, Catégories, Commandes (ship/refund), Comptes (blocage). `verificateur` OK : 516 tests, 0 échec, 0 incomplet. Fiche `documentation-dev/2026-12-15_14-45_Etape-11-back-office-EasyAdmin.md`, étape 11 cochée dans `PLAN.md`.
-  - Commit proposé : `feat: ajouter le back-office EasyAdmin (produits, catégories, commandes, comptes, tableau de bord) et réserver pay/refund à PaymentProcessor`.
-  - Prochaine étape : étape 12 (qualité, sécurité, documentation : `testeur`, `auditeur-securite`, `redacteur-docs`). Branche proposée : `feature/12-qualite-docs`.
-  - Topologie de préprod et valeur réelle de `TRUSTED_PROXIES` : à trancher à l'étape 13 (constat N3).
-  - Docker Desktop doit être démarré côté Windows, puis `docker compose up -d`, avant toute vérification.
+- **2026-12-15 15:43** — Branche `feature/12-qualite-docs`. Étapes 1 à 11 commitées. **Étape 12 (qualité, audit global, documentation) terminée et vérifiée, en attente du commit par l'utilisateur** (découpage en 4 commits proposé dans la fiche).
+  - PHPStan niveau 8 + PHP-CS-Fixer (`composer qa`), docs `overview.md` / `docker-setup.md` / README, correctifs d'audit M-A, M-B, F-A à F-H. `verificateur` OK : 541 tests, 0 échec. Fiche `documentation-dev/2026-12-15_15-43_Etape-12-qualite-securite-documentation.md`, étape 12 cochée dans `PLAN.md`.
+  - Étapes 1 à 12 terminées. **Étape 13 (CI + préprod VPS) reportée à plus tard** sur décision de l'utilisateur : ne rien lancer sans sa demande. Le moment venu, reprendre la liste « Étape 13 » des points ouverts (branche proposée : `feature/13-ci-preprod`).
+  - Docker Desktop doit être démarré côté Windows, puis `docker compose up -d`, avant toute vérification. Le port 127.0.0.1:8000 doit être libre côté Windows (un serveur `python.exe` l'a déjà occupé).
 
 ## À faire
 
@@ -24,7 +22,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Commande et workflow `order_process` (création transactionnelle, annulation client, mes commandes, démo) — `architecte`, `dev-symfony`, `testeur` (2026-12-15)
 - [x] Paiement factice (passerelle, stock sous verrou, email, remise en stock) + audit et correctifs — `dev-symfony`, `testeur`, `auditeur-securite` (2026-12-15)
 - [x] Back-office EasyAdmin (dashboard, produits, catégories, commandes ship/refund, comptes) + M2 — `dev-symfony`, `testeur` (2026-12-15)
-- [ ] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs`
+- [x] Qualité (PHPStan 8, PHP-CS-Fixer), audit global et correctifs, `docs/architecture/overview.md`, `docs/devops/docker-setup.md`, README — `dev-symfony`, `auditeur-securite`, `redacteur-docs`, `devops` (2026-12-15)
 - [ ] Mettre en place la CI GitHub Actions (préproduction)
 
 ## Décisions
@@ -54,15 +52,16 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Paiement (étape 10) : si le stock est insuffisant au moment du paiement, le paiement est refusé (aucune transition, message « stock insuffisant », commande laissée en `pending_payment`, stock jamais négatif) ; email de confirmation envoyé de façon synchrone (pas de worker Messenger) — décision utilisateur (2026-12-15).
 - Correctifs de l'audit de l'étape 10 retenus par l'utilisateur (2026-12-15) : E1 (annulation verrouillée comme le paiement, via `PaymentProcessor::abandon`), E2 (EasyAdmin ≥ 5.11.2), M1 (variable `FAKE_PAYMENT_ENABLED`, faux paiement désactivé par défaut en prod), F1 (quantité du panier bornée), F4 (flash « un email vous sera envoyé »). Reportés : M2 (`apply('pay')` hors `PaymentProcessor`, avant l'étape 11), F2 (liens d'email depuis `DEFAULT_URI`) et F3 (timeout SMTP) à l'étape 13.
 - Back-office (étape 11) : comptes `User` en consultation + case « bloqué » seulement (ni création, ni suppression, ni rôles, ni mot de passe) ; suppression de produit autorisée (snapshot `OrderItem` conservé, lien `product` à NULL, images gardées) ; tableau de bord simple (commandes à expédier, en attente, produits épuisés/stock faible, chiffre d'affaires payé) ; commandes en lecture seule + actions `ship` / `refund` — décision utilisateur (2026-12-15).
+- Qualité (étape 12) : ajout de PHPStan (avec extensions Symfony/Doctrine) et de PHP-CS-Fixer (règles @Symfony), en dépendances `--dev`, à lancer aussi dans la CI de l'étape 13 — décision utilisateur (2026-12-15).
+- Correctifs de l'audit de l'étape 12 retenus par l'utilisateur (2026-12-15) : M-A (stock retiré du formulaire d'édition produit + action « Ajuster le stock (± n) » sous verrou, sans migration), M-B (ports de dev publiés sur 127.0.0.1, phpMyAdmin sans connexion automatique en root), F-A (pas d'interrupteur « bloqué » dans la liste des comptes), F-B (flashs de l'admin échappés), F-C (dimensions d'image limitées), F-D (filtre Liip `cache` retiré), F-E (limites d'upload PHP/nginx ~6-8 Mo), F-G (prix/stock bornés), F-H (droits 775). Reportés à l'étape 13 : M-C (CSP complète), F-F (`server_tokens off`), `php.ini` de production.
+- Étape 13 entière (CI GitHub Actions et préproduction VPS) : reportée, pas de VPS disponible pour l'instant ; ne pas s'en occuper tant que l'utilisateur ne le demande pas — décision utilisateur (2026-12-15).
 
 ## Points ouverts
 
-- Docker sous WSL : `~/.docker/config.json` contient `"credsStore": "desktop.exe"`, qui fait échouer les `pull`/`build` (`exec format error`). Retirer cette ligne ou utiliser un `DOCKER_CONFIG` vide ; à documenter dans `docs/devops/docker-setup.md`.
 - Imagick non installé dans l'image `php` (`gd` suffit pour LiipImagine) ; tag Mailpit `latest` à épingler.
 - `config/bundles.php`, `config/preload.php`, `config/reference.php` sans `declare(strict_types=1);` : fichiers réécrits par Flex, laissés tels quels.
 - Table `messenger_messages` créée par la migration initiale (transport Doctrine de Messenger, `--webapp`) : conservée par défaut (utile pour l'envoi asynchrone des emails) ; à retirer seulement sur décision.
 - Commandes de démo (étape 9) : les références de commande doivent passer par `OrderReferenceGenerator` (ou initialiser `order_reference_counter` en cohérence) ; changer les statuts par le workflow, jamais en forçant la propriété.
-- `docs/devops/docker-setup.md` à rédiger (`redacteur-docs`) : inclure la base de test (`app_test`, script d'init, GRANT manuel sur volume existant, `doctrine:database:create --env=test` + `migrations:migrate --env=test`).
 - Images de démo : silhouettes simples générées avec GD, à remplacer si on veut un rendu plus réaliste ; miniatures Liip (`public/media/cache`) non nettoyées au rechargement des fixtures.
 - Libellés de `ProductCondition::label()` en français en dur : à passer en clés de traduction à l'étape de traduction.
 - Catalogue : page 404 non personnalisée en français ; pas de `<meta description>` ; nom de boutique « Lutherie du Marais » codé en dur dans `base.html.twig` ; contraste des couleurs non mesuré avec un outil ; `CategoryNav` fait une requête par page (cache possible plus tard).
@@ -74,3 +73,6 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Audit étape 10, reportés (M2 soldé à l'étape 11) ; étape 13 : F2 (liens d'email depuis `DEFAULT_URI` plutôt que la requête), F3 (timeout SMTP `?timeout=5` ou envoi async), `.env.prod` intégré si `composer dump-env prod`, comptes de démo `demo1234` à ne jamais charger en préprod.
 - Stripe (futur) : idempotence des webhooks, contrôle montant/devise, colonne d'identifiant prestataire (migration), et cas « stock refusé après encaissement » (remboursement passerelle ou réservation) à trancher par `architecte`.
 - Back-office, à auditer (étape 12) : widget Vich avec `onchange` inline (bloqué par une CSP `script-src` stricte, étape 13) ; limites PHP `upload_max_filesize`/`post_max_size` non comparées aux 5 Mo ; batch-delete actif sur produits ; ajustement manuel du stock (remboursement depuis `shipped`) par l'édition produit, sans verrou ; routes EasyAdmin des actions désactivées en 403 ; nombre de commandes par compte non affiché (abandonné). Suite PHPUnit : ~9 min.
+- Étape 13, à faire (audit étape 12) : CSP complète avec nonce (M-C, widget Vich `onchange` inline), `server_tokens off` (F-F), `php.ini` de production (`display_errors` off), HSTS, ni phpMyAdmin ni Mailpit ni profiler en préprod, droits `www-data` 775/664 sur `public/media` et `public/uploads/products`.
+- Total de commande non plafonné : plusieurs lignes très chères en grande quantité pourraient dépasser `total_in_cents` (`INT UNSIGNED`) → erreur SQL à l'achat ; prix ≤ 40 000 € × 999 tient pour une ligne. Garde-fou dans `CartService`/`OrderCreator` à décider.
+- ADR 0003 à préciser (`architecte`) : l'annulation client passe par `PaymentProcessor::abandon()` (verrou + contexte), pas directement par le workflow.

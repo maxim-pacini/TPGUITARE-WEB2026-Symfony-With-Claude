@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Story;
 
 use App\Entity\Category;
-use App\Enum\ProductCondition;
 use App\Entity\Product;
 use App\Entity\User;
+use App\Enum\ProductCondition;
 use App\Factory\CategoryFactory;
 use App\Factory\ProductFactory;
 use App\Factory\UserFactory;
@@ -42,7 +42,7 @@ final class AppStory extends Story
 
     /**
      * [catégorie, nom, prix en centimes, stock, image source (fixtures/images, sans extension) ou null, description,
-     *  marque fictive, état, année de fabrication ou null (obligatoire si vintage), gaucher, nombre de cordes ou null]
+     *  marque fictive, état, année de fabrication ou null (obligatoire si vintage), gaucher, nombre de cordes ou null].
      *
      * @var list<array{0: string, 1: string, 2: int, 3: int, 4: ?string, 5: string, 6: string, 7: ProductCondition, 8: ?int, 9: bool, 10: ?int}>
      */
@@ -184,8 +184,8 @@ final class AppStory extends Story
      */
     private function installerImage(string $source): string
     {
-        $fichierSource = sprintf('%s/fixtures/images/%s.jpg', $this->projectDir, $source);
-        $nom = sprintf('%s%s.jpg', self::PREFIXE_IMAGE, bin2hex(random_bytes(8)));
+        $fichierSource = \sprintf('%s/fixtures/images/%s.jpg', $this->projectDir, $source);
+        $nom = \sprintf('%s%s.jpg', self::PREFIXE_IMAGE, bin2hex(random_bytes(8)));
 
         $this->filesystem->copy($fichierSource, $this->dossierUploads().'/'.$nom);
 

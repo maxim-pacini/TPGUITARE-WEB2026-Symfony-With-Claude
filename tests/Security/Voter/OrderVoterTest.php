@@ -111,7 +111,7 @@ final class OrderVoterTest extends KernelTestCase
 
         $vote = $this->voter->vote($this->jeton($client), $commande, [OrderVoter::CANCEL]);
 
-        self::assertSame($attendu ? VoterInterface::ACCESS_GRANTED : VoterInterface::ACCESS_DENIED, $vote, sprintf('Annulation d\'une commande « %s » : résultat inattendu.', $statut->value));
+        self::assertSame($attendu ? VoterInterface::ACCESS_GRANTED : VoterInterface::ACCESS_DENIED, $vote, \sprintf('Annulation d\'une commande « %s » : résultat inattendu.', $statut->value));
     }
 
     #[DataProvider('tousLesStatuts')]
@@ -141,7 +141,7 @@ final class OrderVoterTest extends KernelTestCase
 
         $vote = $this->voter->vote($this->jeton($client), $commande, [OrderVoter::PAY]);
 
-        self::assertSame($attendu ? VoterInterface::ACCESS_GRANTED : VoterInterface::ACCESS_DENIED, $vote, sprintf('Paiement d\'une commande « %s » : résultat inattendu.', $statut->value));
+        self::assertSame($attendu ? VoterInterface::ACCESS_GRANTED : VoterInterface::ACCESS_DENIED, $vote, \sprintf('Paiement d\'une commande « %s » : résultat inattendu.', $statut->value));
     }
 
     public function testUnAutreUtilisateurNePeutPasPayerLaCommandeMemeEnAttente(): void

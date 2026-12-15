@@ -3,7 +3,7 @@
 Modèle de données de la boutique de guitares (étape 4 de `PLAN.md`). Base : **MariaDB 11.4**, Doctrine ORM 3.8 / DBAL 4.6, mapping par attributs PHP.
 Décisions structurantes : [ADR 0001 — Modèle de données](decisions/0001-modele-de-donnees.md), [ADR 0002 — Caractéristiques propres aux guitares](decisions/0002-caracteristiques-guitares.md).
 
-> Ce document décrit le schéma **cible**. Il fait foi pour `dev-symfony` (entités) et `migrations` (migration Doctrine). Toute évolution du schéma met ce fichier à jour.
+> Ce document décrit le schéma **en place** : entités et trois migrations (`Version20261214131219`, `Version20261214134127`, `Version20261214150256`). Vérifié le 2026-12-15 : `doctrine:schema:validate` ne signale aucune différence entre le mapping et la base `app`, et `doctrine:migrations:status` indique la dernière migration sur `app` comme sur `app_test`. Toute évolution du schéma (entité ou migration) met ce fichier à jour.
 
 ## Vue d'ensemble
 
@@ -19,6 +19,8 @@ Décisions structurantes : [ADR 0001 — Modèle de données](decisions/0001-mod
 | `ProductCondition` | — (enum PHP) | — | État d'un produit (neuf, occasion, vintage), `BackedEnum` de type `string` |
 
 Noms de tables explicites (`#[ORM\Table(name: ...)]`) au singulier : `order` et `user` sont des mots réservés ou ambigus en SQL, d'où `customer_order` et `app_user`.
+
+Tables techniques hors entités : `doctrine_migration_versions` (suivi des migrations) et `messenger_messages` (transport Doctrine de Messenger, créée par la migration initiale). Les emails de confirmation ne passent pas par Messenger : ils partent de façon synchrone après le commit (`App\Payment\OrderConfirmationMailer`).
 
 ### Types SQL obtenus sous MariaDB 11.4
 
@@ -44,9 +46,10 @@ Implémente `UserInterface` et `PasswordAuthenticatedUserInterface`.
 | `lastName` | `string` | `string(100)` / `VARCHAR(100)` | non | `NotBlank`, `Length(max: 100)` (décision utilisateur 2026-12-14) |
 | `roles` | `list<string>` | `json` / `JSON` (LONGTEXT + CHECK sous MariaDB) | non | `ROLE_USER` toujours ajouté par `getRoles()` |
 | `password` | `string` | `string(255)` / `VARCHAR(255)` | non | hash uniquement (jamais le mot de passe en clair) |
+| `isBlocked` | `bool` | `boolean` / `TINYINT` (colonne `is_blocked`) | non | défaut `false` (PHP et `DEFAULT 0` en SQL) ; accesseurs `isBlocked()` / `setIsBlocked()` ; un compte bloqué est refusé à la connexion par `App\Security\UserChecker` (migration `Version20261214150256`) |
 | `createdAt` | `\DateTimeImmutable` | `datetime_immutable` / `DATETIME` | non | fixé dans le constructeur |
 
-Pas de relation inverse vers `Order` (les commandes d'un client se lisent via `OrderRepository`). `getFullName()` renvoie « Prénom Nom » (email de confirmation, EasyAdmin). Un compte est **obligatoire pour commander** (décision utilisateur 2026-12-14).
+Pas de relation inverse vers `Order` (les commandes d'un client se lisent via `OrderRepository`). `getFullName()` renvoie « Prénom Nom » (email de confirmation, EasyAdmin). Un compte est **obligatoire pour commander** (décision utilisateur 2026-12-14). Le blocage se gère dans EasyAdmin (case « Bloqué », seul champ modifiable d'un compte).
 
 ### `Category` (table `category`)
 
@@ -56,7 +59,7 @@ Pas de relation inverse vers `Order` (les commandes d'un client se lisent via `O
 | `name` | `string` | `string(100)` / `VARCHAR(100)` | non | **unique** (`uniq_category_name`), `NotBlank`, `Length(max: 100)` ; `UniqueEntity('name')` |
 | `slug` | `string` | `string(120)` / `VARCHAR(120)` | non | **unique** (`uniq_category_slug`), `NotBlank`, `Length(max: 120)`, `Regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')` ; `UniqueEntity('slug')` |
 
-Le slug sert d'identifiant public (`/categorie/{slug}`). Dans EasyAdmin, il est saisi via `SlugField::new('slug')->setTargetFieldName('name')` (pré-rempli à partir du nom). Relation unidirectionnelle : pas de collection `products` sur `Category`.
+Le slug sert d'identifiant public (`/categorie/{slug}`). Dans EasyAdmin, il est saisi à la main dans un `TextField` (`CategoryCrudController`) : aucun pré-remplissage à partir du nom. Relation unidirectionnelle : pas de collection `products` sur `Category`.
 
 ### `Product` (table `product`)
 
@@ -75,7 +78,7 @@ Classe annotée `#[Vich\Uploadable]` (`Vich\UploaderBundle\Mapping\Attribute`).
 | `condition` | `ProductCondition` | `string(20)` + `enumType` / `VARCHAR(20)` (colonne **`product_condition`**, `CONDITION` étant réservé) | non | défaut `ProductCondition::New` en PHP et `DEFAULT 'new'` en SQL |
 | `leftHanded` | `bool` | `boolean` / `TINYINT(1)` (colonne `left_handed`) | non | défaut `false` (PHP) et `DEFAULT 0` (SQL) ; accesseurs `isLeftHanded()` / `setLeftHanded()` |
 | `stringCount` | `?int` | `smallint` unsigned / `SMALLINT UNSIGNED` (colonne `string_count`) | oui | `Range(min: 4, max: 12)` |
-| `imageFilename` | `?string` | `string(255)` / `VARCHAR(255)` | oui | nom de fichier généré par Vich (`SmartUniqueNamer`), jamais de BLOB |
+| `imageFilename` | `?string` | `string(255)` / `VARCHAR(255)` | oui | nom de fichier généré par Vich (`Vich\UploaderBundle\Naming\UniqidNamer`, mapping `products` dans `config/packages/vich_uploader.yaml`), jamais de BLOB |
 | `imageFile` | `?File` | **non mappé** | oui | `#[Vich\UploadableField(mapping: 'products', fileNameProperty: 'imageFilename')]`, `Image(maxSize: '5M', mimeTypes: ['image/jpeg', 'image/png', 'image/webp'])` |
 | `createdAt` | `\DateTimeImmutable` | `datetime_immutable` / `DATETIME` | non | fixé dans le constructeur |
 | `updatedAt` | `\DateTimeImmutable` | `datetime_immutable` / `DATETIME` | non | mis à jour par `setImageFile()` (exigé par Vich pour déclencher le flush) et par `#[ORM\PreUpdate]` |
@@ -89,7 +92,7 @@ Caractéristiques propres aux guitares (`brand`, `manufactureYear`, `condition`,
 | Champ | Type PHP | Doctrine / SQL | Nullable | Contraintes |
 | --- | --- | --- | --- | --- |
 | `id` | `Uuid` | `uuid` / `BINARY(16)` | non | PK, UUIDv7 généré dans le constructeur |
-| `reference` | `string` | `string(20)` / `VARCHAR(20)` | non | **unique** (`uniq_order_reference`), format `CMD-AAAA-NNNNNN` (`Regex('/^CMD-\d{4}-\d{6,}$/')`), fixée dans le constructeur, sans setter ; affichée au client, dans l'email et dans EasyAdmin |
+| `reference` | `string` | `string(20)` / `VARCHAR(20)` | non | **unique** (`uniq_order_reference`), format `CMD-AAAA-NNNNNN` (produit par `App\Service\OrderReferenceGenerator`, sans contrainte de validation Symfony sur l'entité), fixée dans le constructeur, sans setter ; affichée au client, dans l'email et dans EasyAdmin |
 | `customer` | `User` | ManyToOne → `app_user.id` | non | **ON DELETE RESTRICT** (l'historique des commandes est conservé) |
 | `status` | `OrderStatus` | `string(20)` + `enumType` / `VARCHAR(20)` | non | valeur initiale `OrderStatus::Cart` ; **aucun setter** : modifié uniquement par le marking store du workflow `order_process` ; index `idx_order_status` |
 | `totalInCents` | `int` | `integer` unsigned / `INT UNSIGNED` | non | somme figée des lignes, recalculée par `addItem()` uniquement |
@@ -167,6 +170,7 @@ erDiagram
         VARCHAR100 last_name
         JSON roles
         VARCHAR255 password
+        TINYINT1 is_blocked "défaut 0"
         DATETIME created_at
     }
     category {

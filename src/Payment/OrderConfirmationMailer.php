@@ -6,12 +6,12 @@ namespace App\Payment;
 
 use App\Entity\Order;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Console\ConsoleEvents;
 use Symfony\Component\Console\Event\ConsoleTerminateEvent;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Address;
 
 /**
@@ -87,7 +87,7 @@ final class OrderConfirmationMailer implements EventSubscriberInterface
             $email = (new TemplatedEmail())
                 ->from($this->from)
                 ->to(new Address($customer->getEmail(), $customer->getFullName()))
-                ->subject(sprintf('Confirmation de votre commande %s', $order->getReference()))
+                ->subject(\sprintf('Confirmation de votre commande %s', $order->getReference()))
                 ->htmlTemplate('email/order_confirmation.html.twig')
                 ->textTemplate('email/order_confirmation.txt.twig')
                 ->context(['order' => $order]);

@@ -61,9 +61,9 @@ abstract class AdminWebTestCase extends WebTestCase
     protected function formulaire(string $url, string $nom): Form
     {
         $crawler = $this->client->request('GET', $url);
-        self::assertResponseIsSuccessful(sprintf('La page %s doit s\'afficher.', $url));
-        $formulaire = $crawler->filter(sprintf('form[name="%s"]', $nom));
-        self::assertCount(1, $formulaire, sprintf('Le formulaire « %s » doit être présent sur %s.', $nom, $url));
+        self::assertResponseIsSuccessful(\sprintf('La page %s doit s\'afficher.', $url));
+        $formulaire = $crawler->filter(\sprintf('form[name="%s"]', $nom));
+        self::assertCount(1, $formulaire, \sprintf('Le formulaire « %s » doit être présent sur %s.', $nom, $url));
 
         return $formulaire->form();
     }

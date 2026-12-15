@@ -113,7 +113,7 @@ final class OrderProcessWorkflowTest extends KernelTestCase
     #[DataProvider('transitionsActiveesParEtat')]
     public function testTransitionsActiveesSelonLEtat(string $statut, array $attendues): void
     {
-        self::assertSame($attendues, $this->transitionsActivees($this->commandeAuStatut($statut)), sprintf('Transitions possibles depuis « %s » incorrectes.', $statut));
+        self::assertSame($attendues, $this->transitionsActivees($this->commandeAuStatut($statut)), \sprintf('Transitions possibles depuis « %s » incorrectes.', $statut));
     }
 
     /** @return iterable<string, array{string, string}> */
@@ -130,7 +130,7 @@ final class OrderProcessWorkflowTest extends KernelTestCase
         ];
         foreach ($autorisees as $statut => $ok) {
             foreach (array_diff($toutes, $ok) as $transition) {
-                yield sprintf('%s depuis %s', $transition, $statut) => [$statut, $transition];
+                yield \sprintf('%s depuis %s', $transition, $statut) => [$statut, $transition];
             }
         }
     }
@@ -142,7 +142,7 @@ final class OrderProcessWorkflowTest extends KernelTestCase
 
         try {
             $this->workflow->apply($commande, $transition, self::CONTEXTE_PROCESSEUR);
-            self::fail(sprintf('« %s » ne doit pas être possible depuis « %s ».', $transition, $statut));
+            self::fail(\sprintf('« %s » ne doit pas être possible depuis « %s ».', $transition, $statut));
         } catch (NotEnabledTransitionException) {
             self::assertSame($statut, $commande->getStatus()->value, 'Le statut ne doit pas changer après un refus.');
         }
@@ -156,7 +156,7 @@ final class OrderProcessWorkflowTest extends KernelTestCase
             self::assertTrue($this->workflow->can($commande, $transition), '`can()` doit rester utilisable (workflow_can des templates).');
             try {
                 $this->workflow->apply($commande, $transition);
-                self::fail(sprintf('« %s » appliqué hors PaymentProcessor aurait dû être refusé.', $transition));
+                self::fail(\sprintf('« %s » appliqué hors PaymentProcessor aurait dû être refusé.', $transition));
             } catch (\LogicException $e) {
                 self::assertStringContainsString(PaymentProcessor::class, $e->getMessage());
                 self::assertSame($depart, $commande->getStatus()->value, 'Le statut ne doit pas changer après un refus.');
@@ -183,21 +183,21 @@ final class OrderProcessWorkflowTest extends KernelTestCase
 
             $this->workflow->apply($commande, 'refund', self::CONTEXTE_PROCESSEUR);
 
-            self::assertSame(OrderStatus::Refunded, $commande->getStatus(), sprintf('Le remboursement depuis « %s » doit aboutir.', $depart));
+            self::assertSame(OrderStatus::Refunded, $commande->getStatus(), \sprintf('Le remboursement depuis « %s » doit aboutir.', $depart));
         }
     }
 
     public function testAucuneAnnulationApresPaiement(): void
     {
         foreach (['paid', 'shipped', 'refunded'] as $statut) {
-            self::assertFalse($this->workflow->can($this->commandeAuStatut($statut), 'cancel'), sprintf('« cancel » ne doit plus être possible depuis « %s ».', $statut));
+            self::assertFalse($this->workflow->can($this->commandeAuStatut($statut), 'cancel'), \sprintf('« cancel » ne doit plus être possible depuis « %s ».', $statut));
         }
     }
 
     public function testLesEtatsFinauxNOntAucuneTransition(): void
     {
         foreach (['cancelled', 'refunded'] as $statut) {
-            self::assertSame([], $this->transitionsActivees($this->commandeAuStatut($statut)), sprintf('« %s » est un état final.', $statut));
+            self::assertSame([], $this->transitionsActivees($this->commandeAuStatut($statut)), \sprintf('« %s » est un état final.', $statut));
         }
     }
 

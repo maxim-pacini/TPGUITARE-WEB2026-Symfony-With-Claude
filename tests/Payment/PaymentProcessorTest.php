@@ -7,9 +7,9 @@ namespace App\Tests\Payment;
 use App\Entity\Order;
 use App\Entity\OrderItem;
 use App\Entity\Product;
+use App\Enum\OrderStatus;
 use App\EventSubscriber\OrderPaidSubscriber;
 use App\Exception\PaymentRefusedException;
-use App\Enum\OrderStatus;
 use App\Factory\ProductFactory;
 use App\Factory\UserFactory;
 use App\Payment\OrderConfirmationMailer;
@@ -90,6 +90,7 @@ final class PaymentProcessorTest extends KernelTestCase
         $this->processeur->pay($commande);
 
         $email = self::getMailerMessage();
+        self::assertNotNull($email);
         self::assertEmailAddressContains($email, 'to', 'camille@example.test');
         self::assertEmailAddressContains($email, 'from', self::getContainer()->getParameter('app.mail_from'));
         self::assertEmailHeaderSame($email, 'subject', 'Confirmation de votre commande '.$commande->getReference());
@@ -163,6 +164,7 @@ final class PaymentProcessorTest extends KernelTestCase
         $commande = $this->creerCommande(UserFactory::createOne(), [[$produit, 1]]);
         $this->orphelin($commande, 0);
         $commande = $this->em()->find(Order::class, $commande->getId());
+        \assert($commande instanceof Order);
 
         try {
             $this->processeur->pay($commande);
@@ -373,6 +375,7 @@ final class PaymentProcessorTest extends KernelTestCase
         $this->processeur->pay($commande);
         $this->orphelin($commande, 1);
         $commande = $this->em()->find(Order::class, $commande->getId());
+        \assert($commande instanceof Order);
 
         $this->processeur->refund($commande);
 
@@ -440,7 +443,9 @@ final class PaymentProcessorTest extends KernelTestCase
         self::getContainer()->get(OrderConfirmationMailer::class)->sendScheduled();
 
         self::assertEmailCount(1, message: 'Après le commit, l\'envoi différé doit produire exactement un email.');
-        self::assertEmailHeaderSame(self::getMailerMessage(), 'subject', 'Confirmation de votre commande '.$commande->getReference());
+        $message = self::getMailerMessage();
+        self::assertNotNull($message);
+        self::assertEmailHeaderSame($message, 'subject', 'Confirmation de votre commande '.$commande->getReference());
         self::assertSame('paid', $this->statutEnBase($commande));
     }
 

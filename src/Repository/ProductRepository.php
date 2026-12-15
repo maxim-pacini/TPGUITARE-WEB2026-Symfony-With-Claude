@@ -63,7 +63,7 @@ class ProductRepository extends ServiceEntityRepository
         // Un paramètre typé « uuid » par identifiant : indépendant du stockage natif ou binaire.
         $qb = $this->createQueryBuilder('p');
         $placeholders = [];
-        foreach (array_values($uuids) as $i => $uuid) {
+        foreach ($uuids as $i => $uuid) {
             $placeholders[] = ':id'.$i;
             $qb->setParameter('id'.$i, Uuid::fromString($uuid), UuidType::NAME);
         }

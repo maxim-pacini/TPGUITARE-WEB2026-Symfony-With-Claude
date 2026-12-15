@@ -61,7 +61,7 @@ final class OrderControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', $url);
         self::assertResponseIsSuccessful();
         $champ = $crawler->filter($selecteurFormulaire.' input[name="_token"]');
-        self::assertCount(1, $champ, sprintf('Le formulaire « %s » doit contenir un jeton CSRF.', $selecteurFormulaire));
+        self::assertCount(1, $champ, \sprintf('Le formulaire « %s » doit contenir un jeton CSRF.', $selecteurFormulaire));
 
         return (string) $champ->attr('value');
     }
@@ -162,7 +162,9 @@ final class OrderControllerTest extends WebTestCase
     {
         [, $produit] = $this->clientConnecteAvecPanier(5, 4);
         $jeton = $this->jetonDuFormulaire('/panier', 'form[action="/commande"]');
-        $this->em()->find(Product::class, $produit->getId())->setStock(1);
+        $produitEnBase = $this->em()->find(Product::class, $produit->getId());
+        \assert($produitEnBase instanceof Product);
+        $produitEnBase->setStock(1);
         $this->em()->flush();
 
         $this->commander($jeton);
@@ -266,7 +268,7 @@ final class OrderControllerTest extends WebTestCase
         self::assertSelectorTextContains('.alert-success', 'a été annulée');
         self::assertSelectorTextContains('.order-status', 'Annulée');
         $this->em()->clear();
-        self::assertSame(OrderStatus::Cancelled, $this->em()->find(Order::class, $commande->getId())->getStatus());
+        self::assertSame(OrderStatus::Cancelled, $this->em()->find(Order::class, $commande->getId())?->getStatus());
     }
 
     public function testAnnulationAvecJetonInvalideEstRefusee(): void
@@ -282,7 +284,7 @@ final class OrderControllerTest extends WebTestCase
         $this->client->followRedirect();
         self::assertSelectorTextContains('.alert-error', 'Votre session a expiré');
         $this->em()->clear();
-        self::assertSame(OrderStatus::PendingPayment, $this->em()->find(Order::class, $commande->getId())->getStatus(), 'La commande ne doit pas être annulée.');
+        self::assertSame(OrderStatus::PendingPayment, $this->em()->find(Order::class, $commande->getId())?->getStatus(), 'La commande ne doit pas être annulée.');
     }
 
     public function testReAnnulationRenvoie404(): void
@@ -308,7 +310,7 @@ final class OrderControllerTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(404);
         $this->em()->clear();
-        self::assertSame(OrderStatus::PendingPayment, $this->em()->find(Order::class, $commande->getId())->getStatus());
+        self::assertSame(OrderStatus::PendingPayment, $this->em()->find(Order::class, $commande->getId())?->getStatus());
     }
 
     public function testCommandePayeeNEstPasAnnulable(): void
@@ -321,7 +323,7 @@ final class OrderControllerTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(404);
         $this->em()->clear();
-        self::assertSame(OrderStatus::Paid, $this->em()->find(Order::class, $commande->getId())->getStatus());
+        self::assertSame(OrderStatus::Paid, $this->em()->find(Order::class, $commande->getId())?->getStatus());
     }
 
     public function testAnnulationEnGetRenvoie405(): void

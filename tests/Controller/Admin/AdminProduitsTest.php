@@ -10,6 +10,8 @@ use App\Factory\CategoryFactory;
 use App\Factory\ProductFactory;
 use App\Factory\UserFactory;
 use App\Tests\Support\CreeCommandes;
+use Symfony\Component\DomCrawler\Field\FileFormField;
+use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\Filesystem\Filesystem;
 use Vich\UploaderBundle\Storage\StorageInterface;
 
@@ -77,10 +79,20 @@ final class AdminProduitsTest extends AdminWebTestCase
         return $this->em()->getRepository(Product::class)->findAll();
     }
 
+    private function champFichier(Form $formulaire): FileFormField
+    {
+        $champ = $formulaire['Product[imageFile][file]'];
+        \assert($champ instanceof FileFormField);
+
+        return $champ;
+    }
+
     /**
+     * @param array<string, mixed> $surcharge
+     *
      * @return array<string, mixed>
      */
-    private function valeursValides(int|string $categorie, array $surcharge = []): array
+    private function valeursValides(int|string|null $categorie, array $surcharge = []): array
     {
         return $surcharge + [
             'Product[name]' => 'Fabrelli Sonata',
@@ -180,7 +192,7 @@ final class AdminProduitsTest extends AdminWebTestCase
         foreach (['0', '-5'] as $prix) {
             $formulaire = $this->formulaire('/admin/product/new', 'Product');
             $this->soumettre($formulaire, $this->valeursValides($categorie->getId(), ['Product[priceInCents]' => $prix]));
-            self::assertResponseStatusCodeSame(422, sprintf('Le prix « %s » doit être refusé.', $prix));
+            self::assertResponseStatusCodeSame(422, \sprintf('Le prix « %s » doit être refusé.', $prix));
         }
         self::assertSame([], $this->produitsEnBase());
     }
@@ -203,7 +215,7 @@ final class AdminProduitsTest extends AdminWebTestCase
         $categorie = CategoryFactory::createOne();
         $this->connecterAdmin();
         $formulaire = $this->formulaire('/admin/product/new', 'Product');
-        $formulaire['Product[imageFile][file]']->upload($this->png());
+        $this->champFichier($formulaire)->upload($this->png());
 
         $this->soumettre($formulaire, $this->valeursValides($categorie->getId()));
 
@@ -224,7 +236,7 @@ final class AdminProduitsTest extends AdminWebTestCase
         $this->connecterAdmin();
         $formulaire = $this->formulaire('/admin/product/new', 'Product');
         // Extension d'image, contenu PHP : seul le type réel compte.
-        $formulaire['Product[imageFile][file]']->upload($this->creerFichier('faux.png', '<?php echo "pwned";'));
+        $this->champFichier($formulaire)->upload($this->creerFichier('faux.png', '<?php echo "pwned";'));
 
         $this->soumettre($formulaire, $this->valeursValides($categorie->getId()));
 
@@ -238,7 +250,7 @@ final class AdminProduitsTest extends AdminWebTestCase
         $categorie = CategoryFactory::createOne();
         $this->connecterAdmin();
         $formulaire = $this->formulaire('/admin/product/new', 'Product');
-        $formulaire['Product[imageFile][file]']->upload($this->creerFichier('script.php', '<?php echo "pwned";'));
+        $this->champFichier($formulaire)->upload($this->creerFichier('script.php', '<?php echo "pwned";'));
 
         $this->soumettre($formulaire, $this->valeursValides($categorie->getId()));
 
@@ -252,7 +264,7 @@ final class AdminProduitsTest extends AdminWebTestCase
         $this->connecterAdmin();
         $formulaire = $this->formulaire('/admin/product/new', 'Product');
         // PNG valide suivi de 5,5 Mo : le décodeur s'arrête à la fin du flux, seule la taille dépasse.
-        $formulaire['Product[imageFile][file]']->upload($this->creerFichier('grosse.png', (string) base64_decode(self::PNG_1X1, true).str_repeat("\0", 5_500_000)));
+        $this->champFichier($formulaire)->upload($this->creerFichier('grosse.png', (string) base64_decode(self::PNG_1X1, true).str_repeat("\0", 5_500_000)));
 
         $this->soumettre($formulaire, $this->valeursValides($categorie->getId()));
 
@@ -317,5 +329,143 @@ final class AdminProduitsTest extends AdminWebTestCase
         self::assertSame('Nouveau nom', $modifie->getName());
         self::assertSame(2550, $modifie->getPriceInCents());
         self::assertSame(4, $modifie->getStock(), 'Le stock ne doit pas changer.');
+    }
+
+    // --- Stock : formulaire, ajustement sous verrou, bornes --------------------------------------
+
+    private function urlProduit(Product $produit, string $suffixe = ''): string
+    {
+        return '/admin/product/'.$produit->getId()->toRfc4122().$suffixe;
+    }
+
+    private function stockEnBase(Product $produit): int
+    {
+        return (int) $this->em()->getConnection()->fetchOne('SELECT stock FROM product WHERE id = ?', [$produit->getId()->toBinary()]);
+    }
+
+    public function testLeStockEstAbsentDuFormulaireDEditionMaisPresentALaCreation(): void
+    {
+        $produit = ProductFactory::createOne(['stock' => 4]);
+        $this->connecterAdmin();
+
+        $edition = $this->formulaire($this->urlProduit($produit, '/edit'), 'Product');
+        self::assertFalse($edition->has('Product[stock]'), 'Le stock ne doit pas être modifiable en édition.');
+
+        $creation = $this->formulaire('/admin/product/new', 'Product');
+        self::assertTrue($creation->has('Product[stock]'));
+    }
+
+    public function testUneEditionForgeeNeModifiePasLeStock(): void
+    {
+        $produit = ProductFactory::createOne(['stock' => 4]);
+        $this->connecterAdmin();
+        $formulaire = $this->formulaire($this->urlProduit($produit, '/edit'), 'Product');
+        $donnees = $formulaire->getPhpValues();
+        $donnees['Product']['stock'] = '999';
+        $donnees['ea']['newForm']['btn'] = 'saveAndReturn';
+
+        $this->client->request('POST', $formulaire->getUri(), $donnees, [], ['HTTP_ORIGIN' => self::ORIGINE]);
+
+        self::assertSame(4, $this->stockEnBase($produit));
+    }
+
+    /** Soumet le petit formulaire d'ajustement du détail ; `$jeton` null = jeton du formulaire. */
+    private function ajuster(Product $produit, string $delta, ?string $jeton = null): string
+    {
+        $crawler = $this->client->request('GET', $this->urlProduit($produit));
+        self::assertResponseIsSuccessful();
+        $champ = $crawler->filter('form input[name="delta"]');
+        self::assertCount(1, $champ, 'Le formulaire d\'ajustement doit être présent sur le détail.');
+        $jetonForm = $crawler->filter('form input[name="delta"]')->ancestors()->filter('input[name="_token"]')->attr('value');
+
+        $this->poster($this->urlProduit($produit, '/adjust-stock'), ['delta' => $delta, '_token' => $jeton ?? $jetonForm]);
+
+        return $this->texteApresRedirection();
+    }
+
+    public function testLAjustementDuStockAvecJetonFonctionneEtAnnonceLesValeurs(): void
+    {
+        $produit = ProductFactory::createOne(['name' => 'Stock test', 'stock' => 4]);
+        $this->connecterAdmin();
+
+        $texte = $this->ajuster($produit, '+5');
+        self::assertStringContainsString('Stock de « Stock test » ajusté de 4 à 9.', $texte);
+        self::assertSame(9, $this->stockEnBase($produit));
+
+        $texte = $this->ajuster($produit, '-9');
+        self::assertStringContainsString('ajusté de 9 à 0.', $texte);
+        self::assertSame(0, $this->stockEnBase($produit));
+    }
+
+    public function testLAjustementSansJetonOuAvecJetonForgeEstRefuse(): void
+    {
+        $produit = ProductFactory::createOne(['stock' => 4]);
+        $this->connecterAdmin();
+
+        $texte = $this->ajuster($produit, '5', 'jeton-forge');
+        self::assertStringContainsString('Jeton de sécurité invalide', $texte);
+
+        $this->poster($this->urlProduit($produit, '/adjust-stock'), ['delta' => '5']);
+        self::assertResponseRedirects();
+
+        self::assertSame(4, $this->stockEnBase($produit));
+    }
+
+    public function testUnAjustementQuiRendraitLeStockNegatifOuInvalideEstRefuse(): void
+    {
+        $produit = ProductFactory::createOne(['stock' => 3]);
+        $this->connecterAdmin();
+
+        self::assertStringContainsString('négatif', $this->ajuster($produit, '-4'));
+        self::assertStringContainsString('Ajustement invalide', $this->ajuster($produit, 'abc'));
+        self::assertStringContainsString('Ajustement invalide', $this->ajuster($produit, '1.5'));
+        self::assertStringContainsString('non nul', $this->ajuster($produit, '0'));
+        self::assertSame(3, $this->stockEnBase($produit));
+    }
+
+    public function testLAjustementDuStockEstReserveAuxAdministrateurs(): void
+    {
+        $produit = ProductFactory::createOne(['stock' => 3]);
+        $this->connecterClient();
+
+        $this->poster($this->urlProduit($produit, '/adjust-stock'), ['delta' => '5', '_token' => 'x']);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame(3, $this->stockEnBase($produit));
+    }
+
+    public function testPrixEtStockTropGrandsRenvoient422SansErreur500(): void
+    {
+        $categorie = CategoryFactory::createOne();
+        $this->connecterAdmin();
+
+        $formulaire = $this->formulaire('/admin/product/new', 'Product');
+        $this->soumettre($formulaire, $this->valeursValides($categorie->getId(), ['Product[priceInCents]' => '99999999999']));
+        self::assertResponseStatusCodeSame(422);
+
+        $formulaire = $this->formulaire('/admin/product/new', 'Product');
+        $this->soumettre($formulaire, $this->valeursValides($categorie->getId(), ['Product[stock]' => '99999999999']));
+        self::assertResponseStatusCodeSame(422);
+
+        self::assertSame([], $this->produitsEnBase());
+    }
+
+    public function testUneImageAuxDimensionsExcessivesEstRefusee(): void
+    {
+        $categorie = CategoryFactory::createOne();
+        $this->connecterAdmin();
+        $image = imagecreate(6001, 1);
+        self::assertNotFalse($image);
+        imagecolorallocate($image, 255, 255, 255);
+        $chemin = $this->dossierTemporaire.'/large.png';
+        imagepng($image, $chemin);
+        $formulaire = $this->formulaire('/admin/product/new', 'Product');
+        $this->champFichier($formulaire)->upload($chemin);
+
+        $this->soumettre($formulaire, $this->valeursValides($categorie->getId()));
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('body', 'trop large');
+        self::assertSame([], $this->produitsEnBase());
     }
 }

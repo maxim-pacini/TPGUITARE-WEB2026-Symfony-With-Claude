@@ -165,4 +165,21 @@ final class AdminCategoriesTest extends AdminWebTestCase
         self::assertResponseRedirects();
         self::assertSame(0, $this->nombreDeCategories());
     }
+
+    public function testLeNomDUneCategorieEstEchappeDansLeFlash(): void
+    {
+        $nom = '<img src=x onerror=alert(1)>';
+        $categorie = CategoryFactory::createOne(['name' => $nom, 'slug' => 'xss']);
+        ProductFactory::createOne(['category' => $categorie]);
+        $this->connecterAdmin();
+
+        $this->supprimer($categorie);
+        self::assertResponseRedirects();
+        $this->client->followRedirect();
+
+        $html = (string) $this->client->getResponse()->getContent();
+        self::assertStringNotContainsString($nom, $html, 'Le nom ne doit jamais être rendu en HTML brut.');
+        self::assertStringContainsString('&lt;img src=x onerror=alert(1)&gt;', $html);
+        self::assertSelectorNotExists('#flash-messages img');
+    }
 }

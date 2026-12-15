@@ -36,6 +36,8 @@ use Symfony\Component\Workflow\WorkflowInterface;
  *
  * - `ship` : {@see OrderShipper} (verrou pessimiste) ;
  * - `refund` : {@see PaymentProcessor::refund()} ; le stock n'est remis en place automatiquement que depuis `paid`.
+ *
+ * @extends AbstractCrudController<Order>
  */
 #[IsGranted('ROLE_ADMIN')]
 final class OrderCrudController extends AbstractCrudController
@@ -134,9 +136,9 @@ final class OrderCrudController extends AbstractCrudController
 
         try {
             $this->orderShipper->ship($commande);
-            $this->addFlash('success', sprintf('La commande %s est marquée comme expédiée.', $commande->getReference()));
+            $this->addFlash('success', \sprintf('La commande %s est marquée comme expédiée.', $commande->getReference()));
         } catch (OrderNotShippableException $e) {
-            $this->addFlash('danger', sprintf('Commande %s : %s', $commande->getReference(), $e->getMessage()));
+            $this->addFlash('danger', \sprintf('Commande %s : %s', $commande->getReference(), $e->getMessage()));
         }
 
         return $this->retourDetail($commande);
@@ -157,10 +159,10 @@ final class OrderCrudController extends AbstractCrudController
         try {
             $this->paymentProcessor->refund($commande);
             $this->addFlash('success', $etaitPayee
-                ? sprintf('La commande %s est remboursée ; le stock des produits a été remis en place.', $commande->getReference())
-                : sprintf('La commande %s est remboursée. Elle était expédiée : le stock n\'a pas été remis en place, ajustez-le à la main si nécessaire.', $commande->getReference()));
+                ? \sprintf('La commande %s est remboursée ; le stock des produits a été remis en place.', $commande->getReference())
+                : \sprintf('La commande %s est remboursée. Elle était expédiée : le stock n\'a pas été remis en place, ajustez-le à la main si nécessaire.', $commande->getReference()));
         } catch (PaymentRefusedException $e) {
-            $this->addFlash('danger', sprintf('Commande %s : %s', $commande->getReference(), implode(' ', $e->getReasons())));
+            $this->addFlash('danger', \sprintf('Commande %s : %s', $commande->getReference(), implode(' ', $e->getReasons())));
         }
 
         return $this->retourDetail($commande);
@@ -199,7 +201,7 @@ final class OrderCrudController extends AbstractCrudController
     /** Identifiant du jeton CSRF, repris par le gabarit `admin/action/post_csrf.html.twig`. */
     public static function idJeton(string $action, Order $commande): string
     {
-        return sprintf('admin_order_%s_%s', $action, $commande->getId()->toRfc4122());
+        return \sprintf('admin_order_%s_%s', $action, $commande->getId()->toRfc4122());
     }
 
     private function retourDetail(Order $commande): Response

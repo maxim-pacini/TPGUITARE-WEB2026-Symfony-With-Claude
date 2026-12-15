@@ -91,9 +91,9 @@ final class AddToCartButtonComponent
 
         if ($after < min($before + $requested, CartService::MAX_QUANTITY)) {
             $this->quantity = 1;
-            $this->fail(sprintf('Stock limité : %d exemplaire(s) disponible(s), quantité ramenée à %d dans votre panier.', $product->getStock(), $after));
+            $this->fail(\sprintf('Stock limité : %d exemplaire(s) disponible(s), quantité ramenée à %d dans votre panier.', $product->getStock(), $after));
         } else {
-            $this->message = sprintf('« %s » ajouté au panier (%d dans votre panier).', $product->getName(), $after);
+            $this->message = \sprintf('« %s » ajouté au panier (%d dans votre panier).', $product->getName(), $after);
             $this->messageIsError = false;
         }
 

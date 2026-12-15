@@ -24,7 +24,7 @@ final readonly class ProductCatalog
     public function getPage(int $page, ?Category $category = null): ?ProductPage
     {
         $paginator = $this->productRepository->paginateCatalog($page, self::PER_PAGE, $category);
-        $total = count($paginator);
+        $total = \count($paginator);
         $totalPages = max(1, (int) ceil($total / self::PER_PAGE));
 
         if ($page > $totalPages) {

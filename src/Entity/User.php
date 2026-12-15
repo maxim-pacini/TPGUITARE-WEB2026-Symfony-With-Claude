@@ -113,6 +113,8 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
      */
     public function getUserIdentifier(): string
     {
+        \assert('' !== $this->email);
+
         return $this->email;
     }
 

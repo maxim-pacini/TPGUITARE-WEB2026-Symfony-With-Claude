@@ -14,7 +14,7 @@ final class CartChangedException extends \DomainException
      */
     public function __construct(private readonly array $productNames)
     {
-        parent::__construct(sprintf('Le panier a changé : %s.', implode(', ', $productNames)));
+        parent::__construct(\sprintf('Le panier a changé : %s.', implode(', ', $productNames)));
     }
 
     /**

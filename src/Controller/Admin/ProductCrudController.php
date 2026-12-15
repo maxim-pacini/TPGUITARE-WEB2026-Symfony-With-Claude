@@ -7,8 +7,12 @@ namespace App\Controller\Admin;
 use App\Entity\Category;
 use App\Entity\Product;
 use App\Enum\ProductCondition;
+use App\Exception\StockAdjustmentException;
 use App\Repository\CategoryRepository;
+use App\Service\Catalog\StockAdjuster;
+use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Config\KeyValueStore;
@@ -33,10 +37,15 @@ use Vich\UploaderBundle\Form\Type\VichImageType;
 
 /**
  * CRUD des produits. Le prix est saisi en euros mais stocké en centimes (`int`) ; l'image passe par Vich
- * (contraintes MIME et taille sur l'entité, nom généré par `SmartUniqueNamer`).
+ * (contraintes MIME et taille sur l'entité, nom généré par `UniqidNamer`).
+ *
+ * Le stock n'est pas modifiable dans le formulaire d'édition (il écraserait sans verrou un paiement concurrent) :
+ * il se règle par l'action « Ajuster le stock » (delta signé, POST + CSRF, {@see StockAdjuster}, verrou pessimiste).
  *
  * La suppression est autorisée : les lignes de commande (snapshot) sont conservées, leur lien passe à NULL
  * (`ON DELETE SET NULL`) et les fichiers d'image restent sur le disque (`delete_on_remove: false`).
+ *
+ * @extends AbstractCrudController<Product>
  */
 #[IsGranted('ROLE_ADMIN')]
 final class ProductCrudController extends AbstractCrudController
@@ -49,6 +58,7 @@ final class ProductCrudController extends AbstractCrudController
     public function __construct(
         private readonly CategoryRepository $categoryRepository,
         private readonly AdminUrlGeneratorInterface $adminUrlGenerator,
+        private readonly StockAdjuster $stockAdjuster,
     ) {
     }
 
@@ -91,6 +101,16 @@ final class ProductCrudController extends AbstractCrudController
             ->setDefaultSort(['createdAt' => 'DESC']);
     }
 
+    public function configureActions(Actions $actions): Actions
+    {
+        $ajuster = Action::new('adjustStock', 'Ajuster le stock')
+            ->linkToCrudAction('adjustStock')
+            ->setTemplatePath('admin/action/adjust_stock.html.twig')
+            ->renderAsButton('button');
+
+        return $actions->add(Crud::PAGE_DETAIL, $ajuster);
+    }
+
     public function configureFilters(Filters $filters): Filters
     {
         return $filters
@@ -113,7 +133,8 @@ final class ProductCrudController extends AbstractCrudController
             ->setNumDecimals(2)
             // Champ vidé : 0 (refusé par la contrainte « positif »), jamais null (TypeError sur le setter `int`).
             ->setFormTypeOption('empty_data', '0');
-        yield IntegerField::new('stock', 'Stock')->setFormTypeOption('empty_data', '0');
+        // Absent du formulaire d'édition : voir l'action « Ajuster le stock » (écriture sous verrou).
+        yield IntegerField::new('stock', 'Stock')->setFormTypeOption('empty_data', '0')->hideWhenUpdating();
         yield TextareaField::new('description', 'Description')->hideOnIndex();
         yield TextField::new('brand', 'Marque')->setRequired(false);
         yield ChoiceField::new('condition', 'État')
@@ -169,5 +190,47 @@ final class ProductCrudController extends AbstractCrudController
         }
 
         return $choix;
+    }
+
+    /**
+     * @param AdminContext<Product> $context
+     */
+    #[AdminRoute(path: '/{entityId}/adjust-stock', name: 'adjust_stock', options: ['methods' => ['POST']])]
+    public function adjustStock(AdminContext $context): Response
+    {
+        $produit = $context->getEntity()->getInstance();
+        if (!$produit instanceof Product) {
+            throw $this->createNotFoundException('Produit introuvable.');
+        }
+
+        $request = $context->getRequest();
+        $jeton = $request->request->get('_token');
+        $delta = filter_var($request->request->get('delta'), \FILTER_VALIDATE_INT);
+
+        if (!\is_string($jeton) || !$this->isCsrfTokenValid(self::idJetonStock($produit), $jeton)) {
+            $this->addFlash('danger', 'Jeton de sécurité invalide ou expiré : le stock n\'a pas été modifié, veuillez réessayer.');
+        } elseif (false === $delta) {
+            $this->addFlash('danger', 'Ajustement invalide : saisissez un entier relatif non nul (par exemple 5 ou -2).');
+        } else {
+            try {
+                $ajustement = $this->stockAdjuster->adjust($produit, $delta);
+                $this->addFlash('success', \sprintf('Stock de « %s » ajusté de %d à %d.', $produit->getName(), $ajustement->before, $ajustement->after));
+            } catch (StockAdjustmentException $e) {
+                $this->addFlash('danger', \sprintf('Stock de « %s » inchangé : %s', $produit->getName(), $e->getMessage()));
+            }
+        }
+
+        return $this->redirect($this->adminUrlGenerator
+            ->unsetAll()
+            ->setController(self::class)
+            ->setAction(Action::DETAIL)
+            ->setEntityId($produit->getId()->toRfc4122())
+            ->generateUrl());
+    }
+
+    /** Identifiant du jeton CSRF, repris par le gabarit `admin/action/adjust_stock.html.twig`. */
+    public static function idJetonStock(Product $produit): string
+    {
+        return 'admin_product_adjust_stock_'.$produit->getId()->toRfc4122();
     }
 }

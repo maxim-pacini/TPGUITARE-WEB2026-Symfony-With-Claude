@@ -103,7 +103,7 @@ final class CartLiveComponent
             return;
         }
         $this->cart->remove($line->product);
-        $this->message = sprintf('« %s » retiré du panier.', $line->product->getName());
+        $this->message = \sprintf('« %s » retiré du panier.', $line->product->getName());
         $this->messageIsError = false;
         $this->emit('cart:updated');
     }
@@ -131,7 +131,7 @@ final class CartLiveComponent
             }
             $quantity = filter_var($value, \FILTER_VALIDATE_INT);
             if (false === $quantity || $quantity < 1) {
-                $this->message = sprintf('Quantité invalide pour « %s » : saisissez un nombre entier d\'au moins 1.', $line->product->getName());
+                $this->message = \sprintf('Quantité invalide pour « %s » : saisissez un nombre entier d\'au moins 1.', $line->product->getName());
                 $this->messageIsError = true;
 
                 continue;
@@ -147,7 +147,7 @@ final class CartLiveComponent
     {
         $stored = $this->cart->setQuantity($line->product, $quantity);
         if ($stored < $quantity) {
-            $this->message = sprintf('Stock limité : seulement %d exemplaire(s) de « %s » disponible(s).', $stored, $line->product->getName());
+            $this->message = \sprintf('Stock limité : seulement %d exemplaire(s) de « %s » disponible(s).', $stored, $line->product->getName());
             $this->messageIsError = true;
         } else {
             $this->message = null;

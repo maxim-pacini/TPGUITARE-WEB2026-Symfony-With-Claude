@@ -43,7 +43,7 @@ final class OrderController extends AbstractController
 
             return $this->redirectToRoute('app_cart', [], Response::HTTP_SEE_OTHER);
         } catch (CartChangedException $e) {
-            $this->addFlash('error', sprintf(
+            $this->addFlash('error', \sprintf(
                 'Votre panier a changé : stock insuffisant ou article indisponible (%s). Vérifiez-le avant de commander.',
                 implode(', ', $e->getProductNames()),
             ));
@@ -82,7 +82,7 @@ final class OrderController extends AbstractController
             try {
                 // Annulation sous verrou : refusée si un paiement a abouti entre-temps (autre session).
                 $processor->abandon($order);
-                $this->addFlash('success', sprintf('La commande %s a été annulée.', $order->getReference()));
+                $this->addFlash('success', \sprintf('La commande %s a été annulée.', $order->getReference()));
             } catch (PaymentRefusedException) {
                 $this->addFlash('error', 'Cette commande ne peut plus être annulée.');
             }

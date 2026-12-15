@@ -35,6 +35,6 @@ final readonly class OrderReferenceGenerator
 
         $number = (int) $this->connection->fetchOne('SELECT LAST_INSERT_ID()');
 
-        return sprintf('CMD-%d-%06d', $year, $number);
+        return \sprintf('CMD-%d-%06d', $year, $number);
     }
 }

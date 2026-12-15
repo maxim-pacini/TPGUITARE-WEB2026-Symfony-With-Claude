@@ -12,8 +12,8 @@ use App\Story\AppStory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
-use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
 
@@ -80,8 +80,8 @@ final class AppStoryTest extends KernelTestCase
     public function testAucunMontantNiStockNegatif(): void
     {
         foreach ($this->em->getRepository(Product::class)->findAll() as $produit) {
-            self::assertGreaterThan(0, $produit->getPriceInCents(), sprintf('Le prix de « %s » doit être strictement positif.', $produit->getName()));
-            self::assertGreaterThanOrEqual(0, $produit->getStock(), sprintf('Le stock de « %s » ne doit pas être négatif.', $produit->getName()));
+            self::assertGreaterThan(0, $produit->getPriceInCents(), \sprintf('Le prix de « %s » doit être strictement positif.', $produit->getName()));
+            self::assertGreaterThanOrEqual(0, $produit->getStock(), \sprintf('Le stock de « %s » ne doit pas être négatif.', $produit->getName()));
         }
     }
 
@@ -108,7 +108,7 @@ final class AppStoryTest extends KernelTestCase
     public function testTousLesProduitsOntUneMarque(): void
     {
         foreach ($this->produits() as $produit) {
-            self::assertNotNull($produit->getBrand(), sprintf('« %s » doit avoir une marque.', $produit->getName()));
+            self::assertNotNull($produit->getBrand(), \sprintf('« %s » doit avoir une marque.', $produit->getName()));
         }
     }
 
@@ -125,7 +125,7 @@ final class AppStoryTest extends KernelTestCase
     {
         foreach ($this->produits() as $produit) {
             if (ProductCondition::Vintage === $produit->getCondition()) {
-                self::assertNotNull($produit->getManufactureYear(), sprintf('Le vintage « %s » doit avoir une année.', $produit->getName()));
+                self::assertNotNull($produit->getManufactureYear(), \sprintf('Le vintage « %s » doit avoir une année.', $produit->getName()));
             }
         }
     }
@@ -136,9 +136,9 @@ final class AppStoryTest extends KernelTestCase
             if ('accessoires' !== $produit->getCategory()->getSlug() || str_starts_with($produit->getName(), 'Jeu de cordes')) {
                 continue;
             }
-            self::assertNull($produit->getStringCount(), sprintf('« %s » ne doit pas avoir de nombre de cordes.', $produit->getName()));
-            self::assertFalse($produit->isLeftHanded(), sprintf('« %s » n\'est pas gaucher.', $produit->getName()));
-            self::assertSame(ProductCondition::New, $produit->getCondition(), sprintf('« %s » est neuf.', $produit->getName()));
+            self::assertNull($produit->getStringCount(), \sprintf('« %s » ne doit pas avoir de nombre de cordes.', $produit->getName()));
+            self::assertFalse($produit->isLeftHanded(), \sprintf('« %s » n\'est pas gaucher.', $produit->getName()));
+            self::assertSame(ProductCondition::New, $produit->getCondition(), \sprintf('« %s » est neuf.', $produit->getName()));
         }
     }
 
@@ -156,7 +156,7 @@ final class AppStoryTest extends KernelTestCase
 
         foreach ($this->produits() as $produit) {
             $violations = $validateur->validate($produit);
-            self::assertCount(0, $violations, sprintf('« %s » doit être valide : %s', $produit->getName(), (string) $violations));
+            self::assertCount(0, $violations, \sprintf('« %s » doit être valide : %s', $produit->getName(), (string) $violations));
         }
     }
 }

@@ -74,7 +74,7 @@ final class SecurityController extends AbstractController
 
             if (isset($user)) {
                 $security->login($user, 'form_login', 'main');
-                $this->addFlash('success', sprintf('Bienvenue %s, votre compte a bien été créé.', $user->getFirstName()));
+                $this->addFlash('success', \sprintf('Bienvenue %s, votre compte a bien été créé.', $user->getFirstName()));
 
                 return new RedirectResponse($this->generateUrl('app_catalog_index'));
             }

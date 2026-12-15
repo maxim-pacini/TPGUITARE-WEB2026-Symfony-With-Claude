@@ -6,7 +6,6 @@ namespace App\Tests\Controller;
 
 use App\Dto\RegistrationData;
 use App\Entity\User;
-use App\Exception\EmailAlreadyUsedException;
 use App\Factory\UserFactory;
 use App\Service\Security\UserRegistration;
 use Doctrine\ORM\EntityManagerInterface;
@@ -49,6 +48,8 @@ final class SecurityControllerTest extends WebTestCase
     }
 
     /**
+     * @param array<string, mixed> $surcharge
+     *
      * @return array<string, mixed>
      */
     private function donneesInscription(array $surcharge = []): array
@@ -320,7 +321,9 @@ final class SecurityControllerTest extends WebTestCase
     private function bloquerEnBase(string $email): void
     {
         $em = self::getContainer()->get(EntityManagerInterface::class);
-        $em->getRepository(User::class)->findOneBy(['email' => $email])->setIsBlocked(true);
+        $compte = $em->getRepository(User::class)->findOneBy(['email' => $email]);
+        \assert($compte instanceof User);
+        $compte->setIsBlocked(true);
         $em->flush();
         $em->clear();
     }
@@ -355,7 +358,9 @@ final class SecurityControllerTest extends WebTestCase
         self::assertSelectorExists('button.btn-link');
 
         $em = self::getContainer()->get(EntityManagerInterface::class);
-        $em->getRepository(User::class)->findOneBy(['email' => 'admin@example.test'])->setRoles([]);
+        $admin = $em->getRepository(User::class)->findOneBy(['email' => 'admin@example.test']);
+        \assert($admin instanceof User);
+        $admin->setRoles([]);
         $em->flush();
         $em->clear();
 

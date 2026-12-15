@@ -41,7 +41,6 @@ final class CartLiveComponentTest extends WebTestCase
         return $this->createLiveComponent(CartLiveComponent::class, [], $this->client);
     }
 
-
     public function testPanierVideAfficheLEtatVide(): void
     {
         $rendu = $this->panier()->render()->toString();

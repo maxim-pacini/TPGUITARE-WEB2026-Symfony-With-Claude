@@ -54,7 +54,7 @@ class Order
     public function __construct(User $customer, string $reference)
     {
         if (1 !== preg_match('/^CMD-\d{4}-\d{6,}$/', $reference)) {
-            throw new \InvalidArgumentException(sprintf('Référence de commande invalide : "%s".', $reference));
+            throw new \InvalidArgumentException(\sprintf('Référence de commande invalide : "%s".', $reference));
         }
 
         $this->id = Uuid::v7();
@@ -109,7 +109,7 @@ class Order
 
         foreach ($this->items as $existing) {
             if ($existing->getProduct() === $product) {
-                throw new \LogicException(sprintf('Le produit "%s" est déjà présent dans la commande.', $product->getName()));
+                throw new \LogicException(\sprintf('Le produit "%s" est déjà présent dans la commande.', $product->getName()));
             }
         }
 

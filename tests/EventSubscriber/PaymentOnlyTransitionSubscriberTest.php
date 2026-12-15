@@ -65,7 +65,7 @@ final class PaymentOnlyTransitionSubscriberTest extends KernelTestCase
 
         try {
             $this->workflow->apply($commande, $transition);
-            self::fail(sprintf('« %s » sans contexte aurait dû être refusée.', $transition));
+            self::fail(\sprintf('« %s » sans contexte aurait dû être refusée.', $transition));
         } catch (\LogicException $e) {
             self::assertStringContainsString(PaymentProcessor::class, $e->getMessage());
             self::assertSame($depart, $commande->getStatus()->value, 'Le statut ne doit pas changer après un refus.');

@@ -6,7 +6,6 @@ liip_imagine:
                 web_root: '%kernel.project_dir%/public'
                 cache_prefix: media/cache
     filter_sets:
-        cache: ~
         product_thumbnail:
             quality: 80
             filters:

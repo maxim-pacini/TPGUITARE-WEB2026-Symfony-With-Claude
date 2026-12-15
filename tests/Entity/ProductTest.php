@@ -36,7 +36,11 @@ final class ProductTest extends KernelTestCase
         return $this->validator->validateProperty($produit, $chemin);
     }
 
-    /** Violations d'objet complet (inclut le Callback) filtrées sur un chemin. */
+    /**
+     * Violations d'objet complet (inclut le Callback) filtrées sur un chemin.
+     *
+     * @return list<string>
+     */
     private function violationsSur(Product $produit, string $chemin): array
     {
         $messages = [];
@@ -114,17 +118,17 @@ final class ProductTest extends KernelTestCase
     {
         foreach ([ProductCondition::New, ProductCondition::Used] as $etat) {
             $produit = $this->produit()->setCondition($etat);
-            self::assertSame([], $this->violationsSur($produit, 'manufactureYear'), sprintf('L\'état « %s » n\'exige pas d\'année.', $etat->label()));
+            self::assertSame([], $this->violationsSur($produit, 'manufactureYear'), \sprintf('L\'état « %s » n\'exige pas d\'année.', $etat->label()));
         }
     }
 
     public function testNombreDeCordes(): void
     {
         foreach ([3, 13] as $cordes) {
-            self::assertCount(1, $this->violations($this->produit()->setStringCount($cordes), 'stringCount'), sprintf('%d cordes doivent être refusées.', $cordes));
+            self::assertCount(1, $this->violations($this->produit()->setStringCount($cordes), 'stringCount'), \sprintf('%d cordes doivent être refusées.', $cordes));
         }
         foreach ([4, 12, null] as $cordes) {
-            self::assertCount(0, $this->violations($this->produit()->setStringCount($cordes), 'stringCount'), sprintf('%s cordes doivent être acceptées.', var_export($cordes, true)));
+            self::assertCount(0, $this->violations($this->produit()->setStringCount($cordes), 'stringCount'), \sprintf('%s cordes doivent être acceptées.', var_export($cordes, true)));
         }
     }
 
@@ -161,5 +165,49 @@ final class ProductTest extends KernelTestCase
     {
         $this->expectException(\InvalidArgumentException::class);
         $this->produit()->increaseStock(0);
+    }
+
+    public function testPrixEtStockTropGrandsSontRefuses(): void
+    {
+        $produit = $this->produit()->setPriceInCents(Product::MAX_PRICE_IN_CENTS + 1)->setStock(Product::MAX_STOCK + 1);
+        self::assertCount(1, $this->violations($produit, 'priceInCents'));
+        self::assertCount(1, $this->violations($produit, 'stock'));
+
+        $limite = $this->produit()->setPriceInCents(Product::MAX_PRICE_IN_CENTS)->setStock(Product::MAX_STOCK);
+        self::assertCount(0, $this->violations($limite, 'priceInCents'));
+        self::assertCount(0, $this->violations($limite, 'stock'));
+    }
+
+    public function testLePrixMaximalFois999TientDansUnIntUnsigned(): void
+    {
+        self::assertLessThanOrEqual(4_294_967_295, Product::MAX_PRICE_IN_CENTS * 999);
+    }
+
+    /** @return iterable<string, array{int, int, bool}> */
+    public static function dimensionsImage(): iterable
+    {
+        yield '6000 x 1 accepté' => [6000, 1, true];
+        yield 'trop large' => [6001, 1, false];
+        yield 'trop haute' => [1, 6001, false];
+        yield 'trop de pixels (25 Mpx)' => [5000, 5000, false];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('dimensionsImage')]
+    public function testLesDimensionsDeLImageSontLimitees(int $largeur, int $hauteur, bool $acceptee): void
+    {
+        $chemin = sys_get_temp_dir().'/dim-'.bin2hex(random_bytes(4)).'.png';
+        \assert($largeur > 0 && $hauteur > 0);
+        $image = imagecreate($largeur, $hauteur);
+        self::assertNotFalse($image);
+        imagecolorallocate($image, 255, 255, 255);
+        imagepng($image, $chemin);
+
+        try {
+            $produit = $this->produit();
+            $produit->setImageFile(new \Symfony\Component\HttpFoundation\File\File($chemin));
+            self::assertCount($acceptee ? 0 : 1, $this->violations($produit, 'imageFile'));
+        } finally {
+            @unlink($chemin);
+        }
     }
 }
