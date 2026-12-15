@@ -22,6 +22,9 @@ use Symfony\Component\Workflow\WorkflowInterface;
  */
 final readonly class PaymentProcessor
 {
+    /** Clé de contexte de workflow : seule la présence de ce drapeau autorise `pay` et `refund` (M2). */
+    public const string CONTEXT_KEY = 'via_payment_processor';
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private WorkflowInterface $orderProcessStateMachine,
@@ -50,8 +53,12 @@ final readonly class PaymentProcessor
             throw new PaymentRefusedException($reasons);
         }
 
-        // Après le commit : le paiement est acquis, un échec d'envoi n'a aucune incidence.
-        $this->confirmationMailer->sendScheduled();
+        // Après le commit : le paiement est acquis, un échec d'envoi n'a aucune incidence. Si l'appelant
+        // a ouvert une transaction englobante (fixtures), le commit réel n'a pas encore eu lieu : l'envoi
+        // est alors reporté à la fin de la commande console (OrderConfirmationMailer).
+        if (!$this->entityManager->getConnection()->isTransactionActive()) {
+            $this->confirmationMailer->sendScheduled();
+        }
     }
 
     /**
@@ -87,7 +94,7 @@ final readonly class PaymentProcessor
         }
 
         // L'abonné `completed.pay` décrémente le stock ; le flush de wrapInTransaction l'écrit avec le statut.
-        $this->orderProcessStateMachine->apply($order, 'pay');
+        $this->orderProcessStateMachine->apply($order, 'pay', [self::CONTEXT_KEY => true]);
 
         return [];
     }
@@ -123,7 +130,7 @@ final readonly class PaymentProcessor
             if ($lockProducts) {
                 $this->stockLocker->lock($order);
             }
-            $this->orderProcessStateMachine->apply($order, $transition);
+            $this->orderProcessStateMachine->apply($order, $transition, [self::CONTEXT_KEY => true]);
 
             return true;
         });

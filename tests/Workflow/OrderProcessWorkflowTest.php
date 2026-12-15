@@ -9,6 +9,7 @@ use App\Entity\OrderItem;
 use App\Enum\OrderStatus;
 use App\Factory\ProductFactory;
 use App\Factory\UserFactory;
+use App\Payment\PaymentProcessor;
 use App\Tests\Support\CreeCommandes;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -24,6 +25,12 @@ final class OrderProcessWorkflowTest extends KernelTestCase
     use CreeCommandes;
     use Factories;
     use ResetDatabase;
+
+    /**
+     * Ces tests portent sur la machine à états seule : le drapeau réservé à `PaymentProcessor` est fourni
+     * explicitement (sans lui, `pay` et `refund` sont refusés : voir testPayEtRefundDirectsSontRefuses).
+     */
+    private const array CONTEXTE_PROCESSEUR = [PaymentProcessor::CONTEXT_KEY => true];
 
     private WorkflowInterface $workflow;
 
@@ -47,7 +54,7 @@ final class OrderProcessWorkflowTest extends KernelTestCase
     {
         $commande = $this->nouvelleCommandeHorsBase();
         foreach (self::CHEMINS[$statut] as $transition) {
-            $this->workflow->apply($commande, $transition);
+            $this->workflow->apply($commande, $transition, self::CONTEXTE_PROCESSEUR);
         }
         self::assertSame($statut, $commande->getStatus()->value, 'Précondition : la commande doit être au statut demandé.');
 
@@ -134,10 +141,26 @@ final class OrderProcessWorkflowTest extends KernelTestCase
         $commande = $this->commandeAuStatut($statut);
 
         try {
-            $this->workflow->apply($commande, $transition);
+            $this->workflow->apply($commande, $transition, self::CONTEXTE_PROCESSEUR);
             self::fail(sprintf('« %s » ne doit pas être possible depuis « %s ».', $transition, $statut));
         } catch (NotEnabledTransitionException) {
             self::assertSame($statut, $commande->getStatus()->value, 'Le statut ne doit pas changer après un refus.');
+        }
+    }
+
+    public function testPayEtRefundDirectsSontRefuses(): void
+    {
+        foreach (['pay' => 'pending_payment', 'refund' => 'paid'] as $transition => $depart) {
+            $commande = $this->commandeAuStatut($depart);
+
+            self::assertTrue($this->workflow->can($commande, $transition), '`can()` doit rester utilisable (workflow_can des templates).');
+            try {
+                $this->workflow->apply($commande, $transition);
+                self::fail(sprintf('« %s » appliqué hors PaymentProcessor aurait dû être refusé.', $transition));
+            } catch (\LogicException $e) {
+                self::assertStringContainsString(PaymentProcessor::class, $e->getMessage());
+                self::assertSame($depart, $commande->getStatus()->value, 'Le statut ne doit pas changer après un refus.');
+            }
         }
     }
 
@@ -145,11 +168,11 @@ final class OrderProcessWorkflowTest extends KernelTestCase
     {
         $commande = $this->nouvelleCommandeHorsBase();
 
-        $this->workflow->apply($commande, 'checkout');
+        $this->workflow->apply($commande, 'checkout', self::CONTEXTE_PROCESSEUR);
         self::assertSame(OrderStatus::PendingPayment, $commande->getStatus());
-        $this->workflow->apply($commande, 'pay');
+        $this->workflow->apply($commande, 'pay', self::CONTEXTE_PROCESSEUR);
         self::assertSame(OrderStatus::Paid, $commande->getStatus());
-        $this->workflow->apply($commande, 'ship');
+        $this->workflow->apply($commande, 'ship', self::CONTEXTE_PROCESSEUR);
         self::assertSame(OrderStatus::Shipped, $commande->getStatus());
     }
 
@@ -158,7 +181,7 @@ final class OrderProcessWorkflowTest extends KernelTestCase
         foreach (['paid', 'shipped'] as $depart) {
             $commande = $this->commandeAuStatut($depart);
 
-            $this->workflow->apply($commande, 'refund');
+            $this->workflow->apply($commande, 'refund', self::CONTEXTE_PROCESSEUR);
 
             self::assertSame(OrderStatus::Refunded, $commande->getStatus(), sprintf('Le remboursement depuis « %s » doit aboutir.', $depart));
         }

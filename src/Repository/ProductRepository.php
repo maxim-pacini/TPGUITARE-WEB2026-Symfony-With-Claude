@@ -78,4 +78,37 @@ class ProductRepository extends ServiceEntityRepository
 
         return $indexed;
     }
+
+    /**
+     * Nombre de produits épuisés ou en stock faible (stock inférieur ou égal au seuil).
+     */
+    public function countLowStock(int $threshold): int
+    {
+        return (int) $this->createQueryBuilder('p')
+            ->select('COUNT(p.id)')
+            ->where('p.stock <= :threshold')
+            ->setParameter('threshold', $threshold)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /**
+     * Produits épuisés ou en stock faible, les plus bas d'abord.
+     *
+     * @return list<Product>
+     */
+    public function findLowStock(int $threshold, int $limit): array
+    {
+        /** @var list<Product> $products */
+        $products = $this->createQueryBuilder('p')
+            ->where('p.stock <= :threshold')
+            ->setParameter('threshold', $threshold)
+            ->orderBy('p.stock', 'ASC')
+            ->addOrderBy('p.name', 'ASC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+
+        return $products;
+    }
 }

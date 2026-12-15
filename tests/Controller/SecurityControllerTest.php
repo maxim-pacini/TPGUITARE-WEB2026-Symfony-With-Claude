@@ -101,12 +101,8 @@ final class SecurityControllerTest extends WebTestCase
 
     public function testConnexionRedirigeVersLaPageProtegeeDemandee(): void
     {
-        // Aucune route protégée n'existe encore : /admin répond 404 (le routeur passe avant le pare-feu),
-        // donc aucun target path n'est mémorisé. À activer quand EasyAdmin (/admin) sera en place.
+        // /admin (EasyAdmin) est la page protégée : le pare-feu mémorise l'URL demandée avant la connexion.
         $this->client->request('GET', '/admin');
-        if ($this->client->getResponse()->getStatusCode() === 404) {
-            self::markTestIncomplete('Aucune page protégée accessible : /admin n\'existe pas encore (404).');
-        }
 
         self::assertResponseRedirects('http://localhost/connexion');
         UserFactory::new()->admin()->create(['email' => 'admin@example.test']);
@@ -500,21 +496,41 @@ final class SecurityControllerTest extends WebTestCase
 
     public function testAdminAnonymeEstRedirigeVersConnexion(): void
     {
-        self::markTestIncomplete('/admin n\'existe pas encore (404) : à activer avec EasyAdmin. Attendu : anonyme -> /connexion.');
+        $this->client->request('GET', '/admin');
+
+        self::assertResponseRedirects('http://localhost/connexion');
     }
 
     public function testAdminRefuseAUnRoleUser(): void
     {
-        self::markTestIncomplete('/admin n\'existe pas encore (404) : à activer avec EasyAdmin. Attendu : ROLE_USER -> 403.');
+        UserFactory::createOne(['email' => 'marie@example.test']);
+        $this->connecter('marie@example.test');
+
+        $this->client->request('GET', '/admin');
+
+        self::assertResponseStatusCodeSame(403);
     }
 
     public function testAdminRefuseAvecRememberMeSeul(): void
     {
-        self::markTestIncomplete('/admin n\'existe pas encore (404) : à activer avec EasyAdmin. Attendu : ROLE_ADMIN via remember_me seul -> refus.');
+        UserFactory::new()->admin()->create(['email' => 'admin@example.test']);
+        $this->connecter('admin@example.test', UserFactory::MOT_DE_PASSE_DEMO, true);
+        $this->client->getCookieJar()->expire('MOCKSESSID');
+
+        $this->client->request('GET', '/admin');
+
+        // Authentifié par le cookie seul (IS_AUTHENTICATED_REMEMBERED) : redirigé vers la connexion, pas d'accès.
+        self::assertResponseRedirects('http://localhost/connexion');
     }
 
     public function testAdminAccessibleAUnAdminPleinementConnecte(): void
     {
-        self::markTestIncomplete('/admin n\'existe pas encore (404) : à activer avec EasyAdmin. Attendu : ROLE_ADMIN pleinement connecté -> 200.');
+        UserFactory::new()->admin()->create(['email' => 'admin@example.test']);
+        $this->connecter('admin@example.test');
+
+        $this->client->request('GET', '/admin');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('body', 'Tableau de bord');
     }
 }

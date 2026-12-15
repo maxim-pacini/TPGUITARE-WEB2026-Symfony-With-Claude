@@ -1,0 +1,16 @@
+{# Action d'entité en POST avec jeton CSRF (ship, refund). Le jeton est propre à l'action et à la commande :
+   identifiant construit comme OrderCrudController::idJeton(). #}
+<form method="post" action="{{ action.linkUrl }}" class="d-inline">
+    <input type="hidden" name="_token" value="{{ csrf_token('admin_order_' ~ action.name ~ '_' ~ entity.instance.id.toRfc4122) }}">
+    <twig:ea:Button
+        color="{{ action.color }}"
+        variant="{{ action.buttonVariant }}"
+        class="{{ action.cssClass }}"
+        {{ ...action.htmlAttributes|ea_html_attrs|filter(v => v is not null) }}
+        htmlElement="button"
+        type="{{ action.hasConfirmation ? 'button' : 'submit' }}"
+        icon="{{ action.icon }}"
+    >
+        <span class="action-label">{{ action.label|trans }}</span>
+    </twig:ea:Button>
+</form>

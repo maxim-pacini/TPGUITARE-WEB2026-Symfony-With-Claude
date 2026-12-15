@@ -11,6 +11,7 @@ use App\Entity\User;
 use App\Factory\CategoryFactory;
 use App\Factory\ProductFactory;
 use App\Factory\UserFactory;
+use App\Payment\PaymentProcessor;
 use App\Service\Order\OrderCreator;
 use App\Service\Order\OrderLine;
 use Doctrine\ORM\EntityManagerInterface;
@@ -24,7 +25,8 @@ use Zenstruck\Foundry\Story;
  *
  * Les commandes de démo de `client@demo.test` passent par `OrderCreator` (référence, lignes figées,
  * transition `checkout`) puis par le workflow `order_process` : le statut n'est jamais forcé.
- * Elles portent sur des accessoires à gros stock ; le stock n'est pas modifié à ce stade.
+ * Le paiement et le remboursement passent par `PaymentProcessor` : le stock des accessoires concernés
+ * (gros stock) est donc décrémenté, puis remis en place pour la commande remboursée depuis `paid`.
  */
 final class AppStory extends Story
 {
@@ -88,6 +90,7 @@ final class AppStory extends Story
         private readonly string $dossierUploads,
         private readonly Filesystem $filesystem,
         private readonly OrderCreator $orderCreator,
+        private readonly PaymentProcessor $paymentProcessor,
         private readonly WorkflowInterface $orderProcessStateMachine,
         private readonly EntityManagerInterface $entityManager,
     ) {
@@ -164,7 +167,12 @@ final class AppStory extends Story
         foreach ($scenarios as [$lignes, $transitions]) {
             $commande = $this->orderCreator->create($client, $lignes);
             foreach ($transitions as $transition) {
-                $this->orderProcessStateMachine->apply($commande, $transition);
+                // `pay` et `refund` ne passent que par le processeur (verrou, stock, email : M2).
+                match ($transition) {
+                    'pay' => $this->paymentProcessor->pay($commande),
+                    'refund' => $this->paymentProcessor->refund($commande),
+                    default => $this->orderProcessStateMachine->apply($commande, $transition),
+                };
             }
         }
         $this->entityManager->flush();

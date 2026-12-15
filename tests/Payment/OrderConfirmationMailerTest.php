@@ -22,11 +22,11 @@ final class OrderConfirmationMailerTest extends TestCase
 {
     use CreeCommandes;
 
-    public function testLAbonnementCibleLaFinDeRequeteEtLaFinDeCommande(): void
+    public function testLAbonnementCibleLaFinDeCommandeSeulement(): void
     {
         $evenements = OrderConfirmationMailer::getSubscribedEvents();
 
-        self::assertArrayHasKey(KernelEvents::TERMINATE, $evenements);
+        self::assertArrayNotHasKey(KernelEvents::TERMINATE, $evenements, 'Plus d\'envoi en fin de requête (M2).');
         self::assertArrayHasKey(ConsoleEvents::TERMINATE, $evenements);
     }
 

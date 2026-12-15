@@ -128,4 +128,27 @@ final class AppStoryCommandesTest extends KernelTestCase
             self::assertSame($attendus[$nom] - $vendus[$nom], $stock, sprintf('Stock incohérent pour « %s ».', $nom));
         }
     }
+
+    public function testStocksExplicitesApresLesFixtures(): void
+    {
+        // Stocks de départ : médiators 120, jazz 80, cordes électrique 60, câble 35, accordeur 50.
+        // - commande en attente (2 médiators + 1 jeu de cordes) : aucun effet ;
+        // - payée (1 câble) : câble -1 ;
+        // - expédiée (2 jeux de cordes + 1 accordeur) : cordes -2, accordeur -1 ;
+        // - annulée (3 jazz) : aucun effet ;
+        // - remboursée depuis « paid » (2 accordeurs + 1 médiators) : décrémentés puis remis, effet net nul.
+        $attendus = [
+            'Médiators Medium (sachet de 12)' => 120,
+            'Médiators Jazz Lourds (sachet de 6)' => 80,
+            'Jeu de cordes électrique 010-046' => 58,
+            'Câble jack instrument 6 m' => 34,
+            'Accordeur à pince chromatique' => 49,
+        ];
+
+        foreach ($attendus as $nom => $stock) {
+            $produit = $this->em->getRepository(Product::class)->findOneBy(['name' => $nom]);
+            self::assertInstanceOf(Product::class, $produit, sprintf('Produit « %s » introuvable.', $nom));
+            self::assertSame($stock, $produit->getStock(), sprintf('Stock attendu pour « %s ».', $nom));
+        }
+    }
 }

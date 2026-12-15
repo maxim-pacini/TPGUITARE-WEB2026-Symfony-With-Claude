@@ -15,7 +15,7 @@ use Symfony\Component\Workflow\Event\CompletedEvent;
  * Dans le parcours HTTP, {@see \App\Payment\PaymentProcessor} ouvre la transaction, verrouille et relit les
  * produits (`PESSIMISTIC_WRITE`) avant `apply('pay')` ; cet abonné s'exécute donc sous ce verrou et le flush
  * du processeur écrit statut et stocks dans la même transaction. L'email est mis en file puis envoyé après le
- * commit (par le processeur, sinon en fin de requête ou de commande : fixtures).
+ * commit (par le processeur, sinon en fin de commande console : fixtures).
  */
 final readonly class OrderPaidSubscriber implements EventSubscriberInterface
 {

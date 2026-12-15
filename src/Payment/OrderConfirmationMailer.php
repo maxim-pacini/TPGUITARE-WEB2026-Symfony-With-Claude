@@ -12,15 +12,16 @@ use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Console\ConsoleEvents;
 use Symfony\Component\Console\Event\ConsoleTerminateEvent;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
-use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Mime\Address;
 
 /**
  * Email de confirmation de paiement (envoi synchrone, capturé par Mailpit en dev).
  *
  * Les commandes payées sont mises en file avec {@see self::schedule()} et l'email ne part qu'après le commit :
- * explicitement par {@see PaymentProcessor::pay()}, sinon en fin de requête ou de commande (fixtures, qui
- * s'exécutent dans une transaction) ; un rollback n'envoie rien ({@see self::discardScheduled()}).
+ * explicitement par {@see PaymentProcessor::pay()} une fois la transaction validée. Seule exception : un appel
+ * dans une transaction englobante (fixtures), où l'envoi attend la fin de la commande console si elle réussit.
+ * Il n'y a plus d'envoi sur `kernel.terminate` : `pay` ne passe que par le processeur (M2), qui envoie lui-même.
+ * Un rollback n'envoie rien ({@see self::discardScheduled()}).
  * Une erreur d'envoi est journalisée et n'annule jamais le paiement.
  */
 final class OrderConfirmationMailer implements EventSubscriberInterface
@@ -39,7 +40,6 @@ final class OrderConfirmationMailer implements EventSubscriberInterface
     public static function getSubscribedEvents(): array
     {
         return [
-            KernelEvents::TERMINATE => 'sendScheduled',
             ConsoleEvents::TERMINATE => 'onConsoleTerminate',
         ];
     }

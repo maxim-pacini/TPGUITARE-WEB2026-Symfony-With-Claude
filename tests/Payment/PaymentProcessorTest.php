@@ -194,7 +194,8 @@ final class PaymentProcessorTest extends KernelTestCase
         $workflow = self::getContainer()->get('state_machine.order_process');
         \assert($workflow instanceof WorkflowInterface);
         foreach ($transitions as $transition) {
-            $workflow->apply($commande, $transition);
+            // Préparation d'état : le drapeau réservé au processeur est fourni explicitement (M2).
+            $workflow->apply($commande, $transition, [PaymentProcessor::CONTEXT_KEY => true]);
         }
         $this->em()->flush();
         $statutAvant = $this->statutEnBase($commande);
@@ -405,5 +406,56 @@ final class PaymentProcessorTest extends KernelTestCase
 
         self::assertSame($statutAvant, $this->statutEnBase($commande));
         self::assertSame($stockAvant, $this->stockEnBase($produit));
+    }
+
+    // --- Envoi de l'email et transaction englobante (fixtures) ----------------------------------
+
+    public function testAucunEmailNEstEnvoyeTantQuUneTransactionEnglobanteEstActive(): void
+    {
+        $produit = ProductFactory::createOne(['stock' => 5]);
+        $commande = $this->creerCommande(UserFactory::createOne(), [[$produit, 2]]);
+        $connexion = $this->em()->getConnection();
+
+        $connexion->beginTransaction();
+        try {
+            $this->processeur->pay($commande);
+            self::assertEmailCount(0, message: 'Le commit réel n\'a pas eu lieu : l\'email doit rester en attente.');
+            self::assertSame(OrderStatus::Paid, $commande->getStatus());
+        } finally {
+            $connexion->rollBack();
+        }
+    }
+
+    public function testLEmailEnAttenteEstEnvoyeParSendScheduledApresLeCommit(): void
+    {
+        $produit = ProductFactory::createOne(['stock' => 5]);
+        $commande = $this->creerCommande(UserFactory::createOne(), [[$produit, 1]]);
+        $connexion = $this->em()->getConnection();
+
+        $connexion->beginTransaction();
+        $this->processeur->pay($commande);
+        self::assertEmailCount(0);
+        $connexion->commit();
+
+        self::getContainer()->get(OrderConfirmationMailer::class)->sendScheduled();
+
+        self::assertEmailCount(1, message: 'Après le commit, l\'envoi différé doit produire exactement un email.');
+        self::assertEmailHeaderSame(self::getMailerMessage(), 'subject', 'Confirmation de votre commande '.$commande->getReference());
+        self::assertSame('paid', $this->statutEnBase($commande));
+    }
+
+    public function testSendScheduledNEnvoieRienDeuxFois(): void
+    {
+        $commande = $this->creerCommande(UserFactory::createOne(), [[ProductFactory::createOne(['stock' => 5]), 1]]);
+        $connexion = $this->em()->getConnection();
+        $connexion->beginTransaction();
+        $this->processeur->pay($commande);
+        $connexion->commit();
+        $mailer = self::getContainer()->get(OrderConfirmationMailer::class);
+
+        $mailer->sendScheduled();
+        $mailer->sendScheduled();
+
+        self::assertEmailCount(1, message: 'La file doit être vidée après le premier envoi.');
     }
 }

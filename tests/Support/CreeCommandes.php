@@ -8,6 +8,7 @@ use App\Entity\Category;
 use App\Entity\Order;
 use App\Entity\Product;
 use App\Entity\User;
+use App\Payment\PaymentProcessor;
 use App\Service\Order\OrderCreator;
 use App\Service\Order\OrderLine;
 use Symfony\Component\Workflow\WorkflowInterface;
@@ -35,7 +36,12 @@ trait CreeCommandes
             $workflow = self::getContainer()->get('state_machine.order_process');
             \assert($workflow instanceof WorkflowInterface);
             foreach ($transitions as $transition) {
-                $workflow->apply($commande, $transition);
+                // `pay` et `refund` ne passent que par le processeur (M2) ; les autres par le workflow.
+                match ($transition) {
+                    'pay' => self::getContainer()->get(PaymentProcessor::class)->pay($commande),
+                    'refund' => self::getContainer()->get(PaymentProcessor::class)->refund($commande),
+                    default => $workflow->apply($commande, $transition),
+                };
             }
             self::getContainer()->get('doctrine.orm.entity_manager')->flush();
         }
