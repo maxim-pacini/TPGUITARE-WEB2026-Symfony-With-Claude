@@ -9,10 +9,11 @@ use App\Entity\User;
 use App\Exception\CartChangedException;
 use App\Exception\CheckoutInProgressException;
 use App\Exception\EmptyCartException;
+use App\Exception\PaymentRefusedException;
+use App\Payment\PaymentProcessor;
 use App\Repository\OrderRepository;
 use App\Security\Voter\OrderVoter;
 use App\Service\Order\CheckoutService;
-use App\Service\Order\OrderCancellation;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -73,13 +74,18 @@ final class OrderController extends AbstractController
 
     #[Route('/commande/{id}/annuler', name: 'app_order_cancel', requirements: ['id' => Requirement::UUID], methods: ['POST'])]
     #[IsGranted(OrderVoter::CANCEL, subject: 'order', statusCode: 404)]
-    public function cancel(#[MapEntity] Order $order, Request $request, OrderCancellation $cancellation): RedirectResponse
+    public function cancel(#[MapEntity] Order $order, Request $request, PaymentProcessor $processor): RedirectResponse
     {
         if (!$this->isCsrfTokenValid('order_cancel_'.$order->getId()->toRfc4122(), $request->request->getString('_token'))) {
             $this->addFlash('error', 'Votre session a expiré. Veuillez réessayer.');
         } else {
-            $cancellation->cancel($order);
-            $this->addFlash('success', sprintf('La commande %s a été annulée.', $order->getReference()));
+            try {
+                // Annulation sous verrou : refusée si un paiement a abouti entre-temps (autre session).
+                $processor->abandon($order);
+                $this->addFlash('success', sprintf('La commande %s a été annulée.', $order->getReference()));
+            } catch (PaymentRefusedException) {
+                $this->addFlash('error', 'Cette commande ne peut plus être annulée.');
+            }
         }
 
         return $this->redirectToRoute('app_order_show', ['id' => $order->getId()], Response::HTTP_SEE_OTHER);

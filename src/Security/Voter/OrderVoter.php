@@ -19,6 +19,7 @@ final class OrderVoter extends Voter
 {
     public const string VIEW = 'ORDER_VIEW';
     public const string CANCEL = 'ORDER_CANCEL';
+    public const string PAY = 'ORDER_PAY';
 
     public function __construct(private readonly WorkflowInterface $orderProcessStateMachine)
     {
@@ -26,7 +27,7 @@ final class OrderVoter extends Voter
 
     protected function supports(string $attribute, mixed $subject): bool
     {
-        return \in_array($attribute, [self::VIEW, self::CANCEL], true) && $subject instanceof Order;
+        return \in_array($attribute, [self::VIEW, self::CANCEL, self::PAY], true) && $subject instanceof Order;
     }
 
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token): bool
@@ -39,6 +40,7 @@ final class OrderVoter extends Voter
         return match ($attribute) {
             self::VIEW => true,
             self::CANCEL => $this->orderProcessStateMachine->can($subject, 'cancel'),
+            self::PAY => $this->orderProcessStateMachine->can($subject, 'pay'),
             default => false,
         };
     }

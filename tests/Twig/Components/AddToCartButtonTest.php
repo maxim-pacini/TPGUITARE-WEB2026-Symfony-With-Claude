@@ -155,4 +155,16 @@ final class AddToCartButtonTest extends WebTestCase
         self::assertSelectorExists('.card .add-to-cart button[data-live-action-param="add"]', 'Chaque carte doit avoir son bouton.');
         self::assertSelectorNotExists('.card input[data-model="quantity"]', 'Pas de champ quantité sur les cartes.');
     }
+
+    public function testQuantiteMaximaleEntierEstPlafonneeSansErreur(): void
+    {
+        $p = ProductFactory::createOne(['stock' => 5000]);
+        $bouton = $this->bouton($p->getId()->toRfc4122(), ['showQuantity' => true]);
+
+        $rendu = $bouton->set('quantity', \PHP_INT_MAX)->call('add')->render()->toString();
+        $rendu = $bouton->set('quantity', \PHP_INT_MAX)->call('add')->render()->toString();
+
+        self::assertStringContainsString('999 dans votre panier', $rendu);
+        self::assertStringNotContainsString('Stock limité', $rendu);
+    }
 }

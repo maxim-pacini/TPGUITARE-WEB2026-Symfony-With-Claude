@@ -121,4 +121,35 @@ final class OrderVoterTest extends KernelTestCase
 
         self::assertSame(VoterInterface::ACCESS_GRANTED, $this->voter->vote($this->jeton($client), $this->commandeAuStatut($client, $statut), [OrderVoter::VIEW]));
     }
+
+    /** @return iterable<string, array{OrderStatus, bool}> */
+    public static function paiementSelonLEtat(): iterable
+    {
+        yield 'en attente de paiement' => [OrderStatus::PendingPayment, true];
+        yield 'panier' => [OrderStatus::Cart, false];
+        yield 'payée' => [OrderStatus::Paid, false];
+        yield 'expédiée' => [OrderStatus::Shipped, false];
+        yield 'annulée' => [OrderStatus::Cancelled, false];
+        yield 'remboursée' => [OrderStatus::Refunded, false];
+    }
+
+    #[DataProvider('paiementSelonLEtat')]
+    public function testPaiementSelonLEtatDeLaCommande(OrderStatus $statut, bool $attendu): void
+    {
+        $client = new User('a@example.test', 'A', 'B');
+        $commande = $this->commandeAuStatut($client, $statut);
+
+        $vote = $this->voter->vote($this->jeton($client), $commande, [OrderVoter::PAY]);
+
+        self::assertSame($attendu ? VoterInterface::ACCESS_GRANTED : VoterInterface::ACCESS_DENIED, $vote, sprintf('Paiement d\'une commande « %s » : résultat inattendu.', $statut->value));
+    }
+
+    public function testUnAutreUtilisateurNePeutPasPayerLaCommandeMemeEnAttente(): void
+    {
+        $commande = $this->commandeAuStatut(new User('a@example.test', 'A', 'B'), OrderStatus::PendingPayment);
+        $autre = new User('b@example.test', 'C', 'D');
+
+        self::assertSame(VoterInterface::ACCESS_DENIED, $this->voter->vote($this->jeton($autre), $commande, [OrderVoter::PAY]));
+        self::assertSame(VoterInterface::ACCESS_DENIED, $this->voter->vote(new NullToken(), $commande, [OrderVoter::PAY]), 'Un anonyme ne peut pas payer.');
+    }
 }

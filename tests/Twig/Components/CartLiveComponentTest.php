@@ -208,4 +208,15 @@ final class CartLiveComponentTest extends WebTestCase
 
         self::assertStringContainsString('>4<', $rendu);
     }
+
+    public function testQuantiteSaisieMaximaleEntierEstPlafonneeSansErreur(): void
+    {
+        $p = ProductFactory::createOne(['stock' => 5000]);
+        $this->remplir($p);
+        $panier = $this->panier();
+
+        $rendu = $panier->set('quantities', [$p->getId()->toRfc4122() => (string) \PHP_INT_MAX])->render()->toString();
+
+        self::assertStringContainsString('Total (999 articles)', $rendu);
+    }
 }

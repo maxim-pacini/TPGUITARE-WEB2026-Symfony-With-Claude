@@ -78,7 +78,7 @@ final class AddToCartButtonComponent
         }
 
         // Entrée non fiable : on exige un entier strictement positif.
-        $requested = $this->showQuantity ? $this->quantity : 1;
+        $requested = min($this->showQuantity ? $this->quantity : 1, CartService::MAX_QUANTITY);
         if ($requested < 1) {
             $this->quantity = 1;
             $this->fail('La quantité doit être d\'au moins 1.');
@@ -89,7 +89,7 @@ final class AddToCartButtonComponent
         $before = $this->cart->getQuantity($product);
         $after = $this->cart->add($product, $requested);
 
-        if ($after < $before + $requested) {
+        if ($after < min($before + $requested, CartService::MAX_QUANTITY)) {
             $this->quantity = 1;
             $this->fail(sprintf('Stock limité : %d exemplaire(s) disponible(s), quantité ramenée à %d dans votre panier.', $product->getStock(), $after));
         } else {

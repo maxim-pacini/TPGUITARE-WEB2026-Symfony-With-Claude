@@ -136,6 +136,7 @@ final class CartLiveComponent
 
                 continue;
             }
+            $quantity = min($quantity, CartService::MAX_QUANTITY);
             if ($quantity !== $line->quantity) {
                 $this->applyQuantity($line, $quantity);
             }

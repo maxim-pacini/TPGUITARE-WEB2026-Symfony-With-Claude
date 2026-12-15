@@ -46,9 +46,8 @@
     <div class="cart-actions">
         <a href="{{ path('app_order_index') }}">Mes commandes</a>
         <div class="order-actions">
-            {% if workflow_can(order, 'pay') %}
-                {# Étape 10 : ce bouton mènera à la passerelle de paiement. #}
-                <span class="btn btn-disabled" aria-disabled="true" role="link">Payer (bientôt disponible)</span>
+            {% if is_granted('ORDER_PAY', order) %}
+                <a class="btn" href="{{ path('app_order_pay', {id: order.id}) }}">Payer</a>
             {% endif %}
             {% if is_granted('ORDER_CANCEL', order) %}
                 <form method="post" action="{{ path('app_order_cancel', {id: order.id}) }}">

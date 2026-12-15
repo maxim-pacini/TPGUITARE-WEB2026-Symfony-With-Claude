@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "0cda8718c9b98bd7ea2df2862b6e8b6f",
+    "content-hash": "f49fb25b460ea0ac4f700c82acd88c08",
     "packages": [
         {
             "name": "composer/semver",
@@ -1222,16 +1222,16 @@
         },
         {
             "name": "easycorp/easyadmin-bundle",
-            "version": "v5.11.1",
+            "version": "v5.11.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/EasyCorp/EasyAdminBundle.git",
-                "reference": "f8b3f9fabdc55170f884c0a5d25b6bc020277d37"
+                "reference": "5922771b7471244695f33fa0c24646f5e603c040"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/EasyCorp/EasyAdminBundle/zipball/f8b3f9fabdc55170f884c0a5d25b6bc020277d37",
-                "reference": "f8b3f9fabdc55170f884c0a5d25b6bc020277d37",
+                "url": "https://api.github.com/repos/EasyCorp/EasyAdminBundle/zipball/5922771b7471244695f33fa0c24646f5e603c040",
+                "reference": "5922771b7471244695f33fa0c24646f5e603c040",
                 "shasum": ""
             },
             "require": {
@@ -1320,7 +1320,7 @@
             ],
             "support": {
                 "issues": "https://github.com/EasyCorp/EasyAdminBundle/issues",
-                "source": "https://github.com/EasyCorp/EasyAdminBundle/tree/v5.11.1"
+                "source": "https://github.com/EasyCorp/EasyAdminBundle/tree/v5.11.2"
             },
             "funding": [
                 {
@@ -1328,8 +1328,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-13T19:08:34+00:00",
-            "published-time": "2026-12-13T19:09:39+00:00"
+            "time": "2026-12-15T07:49:04+00:00",
+            "published-time": "2026-12-15T07:50:10+00:00"
         },
         {
             "name": "egulias/email-validator",

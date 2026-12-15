@@ -20,6 +20,9 @@ class CartService
 {
     private const SESSION_KEY = 'cart';
 
+    /** Quantité maximale d'un produit dans le panier : borne aussi les entrées hostiles (pas de dépassement d'entier). */
+    public const MAX_QUANTITY = 999;
+
     /** @var list<CartLine>|null cache de la requête courante, invalidé à chaque écriture */
     private ?array $linesCache = null;
 
@@ -41,7 +44,7 @@ class CartService
         $this->assertPositive($quantity);
         $id = $product->getId()->toRfc4122();
 
-        return $this->store($product, ($this->read()[$id] ?? 0) + $quantity);
+        return $this->store($product, ($this->read()[$id] ?? 0) + min($quantity, self::MAX_QUANTITY));
     }
 
     /**
@@ -153,7 +156,7 @@ class CartService
     private function store(Product $product, int $quantity): int
     {
         $id = $product->getId()->toRfc4122();
-        $quantity = min($quantity, $product->getStock());
+        $quantity = min($quantity, $product->getStock(), self::MAX_QUANTITY);
 
         $cart = $this->read();
         if ($quantity < 1) {

@@ -267,4 +267,15 @@ final class CartServiceTest extends KernelTestCase
 
         self::assertSame(7, $this->em->find(Product::class, $p->getId())->getStock());
     }
+
+    public function testUneQuantiteGigantesqueEstPlafonneeSansErreur(): void
+    {
+        $p = $this->produit(5000);
+
+        self::assertSame(CartService::MAX_QUANTITY, $this->cart->add($p, \PHP_INT_MAX));
+        // Deuxième ajout : plus de dépassement d'entier (0 + PHP_INT_MAX devenait un float).
+        self::assertSame(CartService::MAX_QUANTITY, $this->cart->add($p, \PHP_INT_MAX));
+        self::assertSame(CartService::MAX_QUANTITY, $this->cart->setQuantity($p, \PHP_INT_MAX));
+        self::assertSame(CartService::MAX_QUANTITY, $this->cart->getQuantity($p));
+    }
 }

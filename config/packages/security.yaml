@@ -46,6 +46,7 @@ security:
         - { path: ^/inscription, roles: PUBLIC_ACCESS }
         - { path: ^/commande, roles: ROLE_USER }
         - { path: ^/mes-commandes, roles: ROLE_USER }
+        - { path: ^/paiement-factice, roles: ROLE_USER }
         - { path: ^/panier/connexion, roles: ROLE_USER }
         # Plusieurs rôles dans « roles » valent un OU ; on exige donc ROLE_ADMIN ET une authentification complète
         # (un cookie « se souvenir de moi » ne suffit pas pour l'administration).

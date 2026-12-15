@@ -4,10 +4,11 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-15 12:41** — Branche `feature/09-commande-workflow`. Étapes 1 à 8 commitées. **Étape 9 (commande et workflow) terminée et vérifiée, en attente du commit par l'utilisateur.**
-  - Workflow `order_process`, `OrderCreator`, `CheckoutService`, annulation client, « Mes commandes », 5 commandes de démo (ADR 0003). `verificateur` OK : 321 tests, 0 échec, 5 incomplets (/admin). Fiche `documentation-dev/2026-12-15_12-41_Etape-9-commande-et-workflow.md`, étape 9 cochée dans `PLAN.md`.
-  - Commit proposé : `feat: ajouter la commande (OrderCreator, checkout, annulation, mes commandes) et le workflow order_process`.
-  - Prochaine étape : étape 10 (paiement factice : `FakePaymentController`, `PaymentGatewayInterface`, abonné `workflow.order_process.completed.pay` pour décrémenter le stock sous verrou pessimiste + email Mailpit, abonné `completed.refund` pour la remise en stock si départ de `paid`), puis audit `auditeur-securite`. Bouton « Payer » de la page commande = emplacement inactif à brancher. Branche proposée : `feature/10-paiement-factice`.
+- **2026-12-15 13:41** — Branche `feature/10-paiement-factice`. Étapes 1 à 9 commitées. **Étape 10 (paiement factice) terminée, auditée et vérifiée, en attente du commit par l'utilisateur.**
+  - Passerelle factice, `PaymentProcessor` sous verrou pessimiste, email synchrone après commit, remise en stock au remboursement depuis `paid`, correctifs d'audit E1/E2/M1/F1/F4. `verificateur` OK : 403 tests, 0 échec, 5 incomplets (/admin). Fiche `documentation-dev/2026-12-15_13-41_Etape-10-paiement-factice.md`, étape 10 cochée dans `PLAN.md`.
+  - Suppressions de `src/Service/Order/OrderCancellation.php` et de son test déjà indexées (`git rm --cached` fait par un agent).
+  - Commit proposé : `feat: ajouter le paiement factice (passerelle, stock sous verrou, email de confirmation, remise en stock) et les correctifs de l'audit`.
+  - Prochaine étape : étape 11 (back-office EasyAdmin, `ROLE_ADMIN`) — traiter d'abord M2 (interdire `apply('pay')` / `refund` hors `PaymentProcessor`, fixtures via le processeur, emails seulement après commit réel) ; actions admin `ship` (workflow) et `refund` (via `PaymentProcessor::refund()`) ; compléter les 5 tests `/admin` incomplets. Branche proposée : `feature/11-back-office`.
   - Topologie de préprod et valeur réelle de `TRUSTED_PROXIES` : à trancher à l'étape 13 (constat N3).
   - Docker Desktop doit être démarré côté Windows, puis `docker compose up -d`, avant toute vérification.
 
@@ -22,6 +23,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Authentification (connexion, inscription, déconnexion, remember_me, blocage, limitation des tentatives), audit + contre-audit — `dev-symfony`, `testeur`, `auditeur-securite`, `devops`, `migrations` (2026-12-15)
 - [x] Panier en session (CartService, composants Live, compteur d'en-tête, page /panier) — `dev-symfony`, `testeur` (2026-12-15)
 - [x] Commande et workflow `order_process` (création transactionnelle, annulation client, mes commandes, démo) — `architecte`, `dev-symfony`, `testeur` (2026-12-15)
+- [x] Paiement factice (passerelle, stock sous verrou, email, remise en stock) + audit et correctifs — `dev-symfony`, `testeur`, `auditeur-securite` (2026-12-15)
 - [ ] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs`
 - [ ] Mettre en place la CI GitHub Actions (préproduction)
 
@@ -49,6 +51,8 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Création de commande (ADR 0003) : `OrderCreator` (sans session, réutilisé par les fixtures) crée la commande et applique `checkout` dans une seule transaction ; `CheckoutService` contrôle le stock sur les quantités brutes du panier (refus si changé, sans plafonnement silencieux), sans réservation ni décrémentation ; double envoi bloqué par `symfony/lock` (clé par utilisateur) + `data-turbo-submits-with` ; `POST /commande` en `ROLE_USER` + CSRF `order_create`, `GET /commande/{id}` réservé au propriétaire via `OrderVoter` (404 sinon) ; commandes de démo via `OrderCreator` + workflow ; pas de migration (2026-12-15).
 - Décisions utilisateur de l'étape 9 (ADR 0003, décision 11) : panier vidé à la création de la commande ; commande `pending_payment` sans expiration, annulable par le client (`cancel`) depuis sa page ; page « Mes commandes » (`/mes-commandes`), qui revient sur « pas de page Mon compte » de l'étape 7 ; `ship`/`refund` réservés à l'admin dans EasyAdmin (étape 11) ; remise en stock automatique pour un remboursement depuis `paid` (abonné `completed.refund`, étape 10, avec la décrémentation), manuelle depuis `shipped` (2026-12-15).
 - Panier (étape 8) : panier invité en session autorisé (compte exigé seulement pour commander, panier conservé à la connexion) ; quantité plafonnée au stock (produit épuisé = bouton désactivé, stock décrémenté seulement au paiement) ; bouton « Ajouter au panier » sur la fiche (avec quantité) et sur les cartes du catalogue (quantité 1) ; compteur d'articles en direct dans l'en-tête — décision utilisateur (2026-12-15).
+- Paiement (étape 10) : si le stock est insuffisant au moment du paiement, le paiement est refusé (aucune transition, message « stock insuffisant », commande laissée en `pending_payment`, stock jamais négatif) ; email de confirmation envoyé de façon synchrone (pas de worker Messenger) — décision utilisateur (2026-12-15).
+- Correctifs de l'audit de l'étape 10 retenus par l'utilisateur (2026-12-15) : E1 (annulation verrouillée comme le paiement, via `PaymentProcessor::abandon`), E2 (EasyAdmin ≥ 5.11.2), M1 (variable `FAKE_PAYMENT_ENABLED`, faux paiement désactivé par défaut en prod), F1 (quantité du panier bornée), F4 (flash « un email vous sera envoyé »). Reportés : M2 (`apply('pay')` hors `PaymentProcessor`, avant l'étape 11), F2 (liens d'email depuis `DEFAULT_URI`) et F3 (timeout SMTP) à l'étape 13.
 
 ## Points ouverts
 
@@ -67,4 +71,6 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Étape 13 (préprod) : fixer `TRUSTED_PROXIES` à l'IP/CIDR exact du seul proxy frontal (jamais `REMOTE_ADDR` ni plage privée si nginx est joignable directement), proxy qui écrase `X-Forwarded-For` et envoie `X-Forwarded-Proto`/`Host`, nginx non publié ; surcharger `TRUSTED_HOSTS` ; activer HSTS ; stockage partagé des limiteurs si plusieurs conteneurs `php` ; CSP `script-src` à compléter ; documenter dans `docs/devops/vps-preprod.md`.
 - Panier : comportement JavaScript des composants Live non testé dans un vrai navigateur (surtout la saisie de quantité `quantities[uuid]`) ; panier perdu à la déconnexion (`invalidate_session` par défaut, conservé faute d'autre décision) ; `CartCounter` lit la session sans requête et peut compter un produit disparu tant que le panier n'est pas affiché.
 - Suite PHPUnit : ~5 min (au-delà du timeout Bash de 120 s : lancer avec un timeout long ou en arrière-plan) ; ne jamais lancer deux `bin/phpunit` en parallèle (base `app_test` partagée, reset Foundry cassé). Tests fonctionnels de commande fondés sur les classes `.alert-error`, `.alert-success`, `.order-status`, `.cart-empty`, `.cart-total`, `.cart-count`.
-- Parcours de commande non audité : audit `auditeur-securite` prévu après le paiement (étape 10). Verrou de checkout sur store `flock` : un seul conteneur `php` (à revoir à l'étape 13).
+- Verrou de checkout sur store `flock` : un seul conteneur `php` (à revoir à l'étape 13).
+- Audit étape 10, reportés : M2 (avant l'étape 11 : `apply('pay')`/`refund` hors `PaymentProcessor` sans verrou ni `discardScheduled`) ; étape 13 : F2 (liens d'email depuis `DEFAULT_URI` plutôt que la requête), F3 (timeout SMTP `?timeout=5` ou envoi async), `.env.prod` intégré si `composer dump-env prod`, comptes de démo `demo1234` à ne jamais charger en préprod.
+- Stripe (futur) : idempotence des webhooks, contrôle montant/devise, colonne d'identifiant prestataire (migration), et cas « stock refusé après encaissement » (remboursement passerelle ou réservation) à trancher par `architecte`.

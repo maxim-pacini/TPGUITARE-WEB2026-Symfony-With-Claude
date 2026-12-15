@@ -101,12 +101,19 @@ final class AppStoryCommandesTest extends KernelTestCase
         }
     }
 
-    public function testLeStockNEstPasModifieParLesCommandesDeDemo(): void
+    public function testLeStockSuitLesCommandesDeDemoPayees(): void
     {
+        // Étape 10 : `pay` décrémente le stock, un remboursement depuis `paid` le remet ; `pending_payment`
+        // et `cancelled` n'y touchent pas. Seules les commandes payées ou expédiées pèsent donc sur le stock.
         $stocks = [];
+        $vendus = [];
         foreach ($this->commandes() as $commande) {
             foreach ($commande->getItems() as $ligne) {
                 $stocks[$ligne->getProductName()] = $ligne->getProduct()->getStock();
+                $vendus[$ligne->getProductName()] ??= 0;
+                if (\in_array($commande->getStatus(), [OrderStatus::Paid, OrderStatus::Shipped], true)) {
+                    $vendus[$ligne->getProductName()] += $ligne->getQuantity();
+                }
             }
         }
 
@@ -118,7 +125,7 @@ final class AppStoryCommandesTest extends KernelTestCase
 
         self::assertNotSame([], $stocks);
         foreach ($stocks as $nom => $stock) {
-            self::assertSame($attendus[$nom], $stock, sprintf('Le stock de « %s » ne doit pas être décrémenté par les commandes de démo.', $nom));
+            self::assertSame($attendus[$nom] - $vendus[$nom], $stock, sprintf('Stock incohérent pour « %s ».', $nom));
         }
     }
 }
