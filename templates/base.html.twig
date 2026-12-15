@@ -22,6 +22,7 @@
                     <twig:CartCounter />
                     {% if is_granted('IS_AUTHENTICATED') %}
                         <span>Bonjour {{ app.user.firstName }}</span>
+                        <a href="{{ path('app_order_index') }}">Mes commandes</a>
                         {% if is_granted('ROLE_ADMIN') %}
                             <a href="/admin">Administration</a>
                         {% endif %}

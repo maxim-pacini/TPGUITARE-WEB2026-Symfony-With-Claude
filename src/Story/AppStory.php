@@ -6,18 +6,25 @@ namespace App\Story;
 
 use App\Entity\Category;
 use App\Enum\ProductCondition;
+use App\Entity\Product;
+use App\Entity\User;
 use App\Factory\CategoryFactory;
 use App\Factory\ProductFactory;
 use App\Factory\UserFactory;
+use App\Service\Order\OrderCreator;
+use App\Service\Order\OrderLine;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Workflow\WorkflowInterface;
 use Zenstruck\Foundry\Story;
 
 /**
  * Données de démo de la boutique de guitares (fixtures et tests).
  *
- * Aucune commande n'est créée ici : le workflow `order_process` n'existe qu'à l'étape 9 et
- * le statut d'une commande ne doit jamais être forcé. Les commandes de démo viendront alors.
+ * Les commandes de démo de `client@demo.test` passent par `OrderCreator` (référence, lignes figées,
+ * transition `checkout`) puis par le workflow `order_process` : le statut n'est jamais forcé.
+ * Elles portent sur des accessoires à gros stock ; le stock n'est pas modifié à ce stade.
  */
 final class AppStory extends Story
 {
@@ -80,6 +87,9 @@ final class AppStory extends Story
         #[Autowire('%app.demo_uploads_dir%')]
         private readonly string $dossierUploads,
         private readonly Filesystem $filesystem,
+        private readonly OrderCreator $orderCreator,
+        private readonly WorkflowInterface $orderProcessStateMachine,
+        private readonly EntityManagerInterface $entityManager,
     ) {
     }
 
@@ -88,6 +98,8 @@ final class AppStory extends Story
         $this->nettoyerImagesDemo();
 
         $categories = [];
+        /** @var array<string, Product> $produits */
+        $produits = [];
         foreach (self::CATEGORIES as $slug => $nom) {
             /** @var Category $categorie */
             $categorie = CategoryFactory::createOne(['name' => $nom, 'slug' => $slug]);
@@ -95,7 +107,7 @@ final class AppStory extends Story
         }
 
         foreach (self::PRODUITS as [$slugCategorie, $nom, $prixEnCentimes, $stock, $image, $description, $marque, $etat, $annee, $gaucher, $cordes]) {
-            ProductFactory::createOne([
+            $produits[$nom] = ProductFactory::createOne([
                 'name' => $nom,
                 'description' => $description,
                 'priceInCents' => $prixEnCentimes,
@@ -115,12 +127,47 @@ final class AppStory extends Story
             'firstName' => 'Alice',
             'lastName' => 'Administratrice',
         ]);
-        UserFactory::createOne([
+        /** @var User $client */
+        $client = UserFactory::createOne([
             'email' => 'client@demo.test',
             'firstName' => 'Camille',
             'lastName' => 'Cliente',
         ]);
         UserFactory::createMany(5);
+
+        $this->creerCommandesDemo($client, $produits);
+    }
+
+    /**
+     * Cinq commandes couvrant les statuts : en attente, payée, expédiée, annulée, remboursée.
+     * Toutes sont créées par OrderCreator puis amenées à leur statut par le workflow.
+     *
+     * @param array<string, Product> $produits produits indexés par nom
+     */
+    private function creerCommandesDemo(User $client, array $produits): void
+    {
+        $mediators = $produits['Médiators Medium (sachet de 12)'];
+        $jazz = $produits['Médiators Jazz Lourds (sachet de 6)'];
+        $cordes = $produits['Jeu de cordes électrique 010-046'];
+        $cable = $produits['Câble jack instrument 6 m'];
+        $accordeur = $produits['Accordeur à pince chromatique'];
+
+        // [lignes, transitions à appliquer après `checkout`]
+        $scenarios = [
+            [[new OrderLine($mediators, 2), new OrderLine($cordes, 1)], []],
+            [[new OrderLine($cable, 1)], ['pay']],
+            [[new OrderLine($cordes, 2), new OrderLine($accordeur, 1)], ['pay', 'ship']],
+            [[new OrderLine($jazz, 3)], ['cancel']],
+            [[new OrderLine($accordeur, 2), new OrderLine($mediators, 1)], ['pay', 'refund']],
+        ];
+
+        foreach ($scenarios as [$lignes, $transitions]) {
+            $commande = $this->orderCreator->create($client, $lignes);
+            foreach ($transitions as $transition) {
+                $this->orderProcessStateMachine->apply($commande, $transition);
+            }
+        }
+        $this->entityManager->flush();
     }
 
     /**

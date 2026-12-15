@@ -119,3 +119,5 @@ h1 { font-family: Georgia, "Times New Roman", serif; margin-block: 0 .25rem; }
 .cart-total { font-weight: bold; color: var(--accent); }
 .cart-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 1.25rem; gap: 1rem; }
 .cart-empty { color: var(--muted); }
+.order-actions { display: flex; align-items: center; gap: 1rem; }
+a.btn { display: inline-block; text-decoration: none; }

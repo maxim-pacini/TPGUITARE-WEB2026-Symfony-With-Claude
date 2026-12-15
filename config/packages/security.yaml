@@ -44,6 +44,9 @@ security:
     access_control:
         - { path: ^/connexion, roles: PUBLIC_ACCESS }
         - { path: ^/inscription, roles: PUBLIC_ACCESS }
+        - { path: ^/commande, roles: ROLE_USER }
+        - { path: ^/mes-commandes, roles: ROLE_USER }
+        - { path: ^/panier/connexion, roles: ROLE_USER }
         # Plusieurs rôles dans « roles » valent un OU ; on exige donc ROLE_ADMIN ET une authentification complète
         # (un cookie « se souvenir de moi » ne suffit pas pour l'administration).
         - { path: ^/admin, allow_if: "is_granted('ROLE_ADMIN') and is_granted('IS_AUTHENTICATED_FULLY')" }

@@ -49,8 +49,14 @@
         </table>
         <div class="cart-actions">
             <button class="btn-link" type="button" data-action="live#action" data-live-action-param="clear">Vider le panier</button>
-            {# Étape 9 : ce lien deviendra « Commander » (création de la commande). #}
-            <span class="btn btn-disabled" aria-disabled="true" role="link">Commander (bientôt disponible)</span>
+            {% if is_granted('ROLE_USER') %}
+                <form method="post" action="{{ path('app_order_create') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('order_create') }}">
+                    <button class="btn" type="submit" data-turbo-submits-with="Commande en cours…">Commander</button>
+                </form>
+            {% else %}
+                <a class="btn" href="{{ path('app_cart_login') }}">Se connecter pour commander</a>
+            {% endif %}
         </div>
     {% endif %}
 </div>

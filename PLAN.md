@@ -105,10 +105,11 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agents :** `architecte` (Opus) → `dev-symfony` → `testeur`
 
-- [ ] `state_machine` `order_process` : `cart` → `pending_payment` → `paid` → `shipped` (+ `cancelled`, `refunded`).
-- [ ] Création de la commande depuis le panier, avec snapshot des `OrderItem`, dans une transaction.
-- [ ] Interdiction de `$order->setStatus(...)` direct : uniquement des transitions.
-- [ ] Vérifier avec `workflow:dump order_process`.
+- [x] `state_machine` `order_process` : `cart` → `pending_payment` → `paid` → `shipped` (+ `cancelled`, `refunded`).
+- [x] Création de la commande depuis le panier, avec snapshot des `OrderItem`, dans une transaction.
+- [x] Interdiction de `$order->setStatus(...)` direct : uniquement des transitions.
+- [x] Vérifier avec `workflow:dump order_process`.
+- [x] Page « Mes commandes » et annulation d'une commande en attente par le client (décision utilisateur du 2026-12-15, ADR 0003).
 
 ## Étape 10 — Paiement factice
 

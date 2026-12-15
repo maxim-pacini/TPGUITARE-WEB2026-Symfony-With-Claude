@@ -120,6 +120,17 @@ class CartService
         return $this->linesCache = $lines;
     }
 
+    /**
+     * Quantités brutes de la session, sans plafonnement au stock ni accès à la base
+     * (UUID invalides déjà écartés). Sert au contrôle de stock de la commande.
+     *
+     * @return array<string, int>
+     */
+    public function getRawItems(): array
+    {
+        return $this->read();
+    }
+
     public function getTotalInCents(): int
     {
         return array_sum(array_map(static fn (CartLine $line): int => $line->getSubtotalInCents(), $this->getLines()));

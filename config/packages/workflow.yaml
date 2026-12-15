@@ -1,2 +1,28 @@
 framework:
-    workflows: null
+    workflows:
+        order_process:
+            type: state_machine
+            audit_trail:
+                enabled: '%kernel.debug%'
+            marking_store:
+                service: App\Workflow\OrderStatusMarkingStore
+            supports:
+                - App\Entity\Order
+            initial_marking: cart
+            places: 'App\Enum\OrderStatus::*'
+            transitions:
+                checkout:
+                    from: cart
+                    to: pending_payment
+                pay:
+                    from: pending_payment
+                    to: paid
+                cancel:
+                    from: pending_payment
+                    to: cancelled
+                ship:
+                    from: paid
+                    to: shipped
+                refund:
+                    from: [paid, shipped]
+                    to: refunded
