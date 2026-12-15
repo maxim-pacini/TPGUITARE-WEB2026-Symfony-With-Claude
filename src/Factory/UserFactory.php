@@ -46,6 +46,11 @@ final class UserFactory extends PersistentObjectFactory
         return $this->with(['roles' => ['ROLE_ADMIN']]);
     }
 
+    public function bloque(): static
+    {
+        return $this->with(['isBlocked' => true]);
+    }
+
     protected function initialize(): static
     {
         return $this->afterInstantiate(function (User $user): void {

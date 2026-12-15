@@ -11,13 +11,6 @@
         {% block javascripts %}
             {% block importmap %}{{ importmap('app') }}{% endblock %}
         {% endblock %}
-
-        {% set frankenphp_hot_reload = app.request.server.get('FRANKENPHP_HOT_RELOAD') %}
-        {% if frankenphp_hot_reload %}
-        <meta name="frankenphp-hot-reload:url" content="{{ frankenphp_hot_reload }}">
-        <script src="https://cdn.jsdelivr.net/npm/idiomorph"></script>
-        <script src="https://cdn.jsdelivr.net/npm/frankenphp-hot-reload/+esm" type="module"></script>
-        {% endif %}
     </head>
     <body>
         <a class="skip-link" href="#contenu">Aller au contenu</a>
@@ -25,6 +18,21 @@
             <div class="container">
                 <a class="brand" href="{{ path('app_catalog_index') }}">Lutherie du Marais</a>
                 <p class="tagline">Guitares et matériel pour passionnés</p>
+                <nav class="user-nav" aria-label="Compte">
+                    {% if is_granted('IS_AUTHENTICATED') %}
+                        <span>Bonjour {{ app.user.firstName }}</span>
+                        {% if is_granted('ROLE_ADMIN') %}
+                            <a href="/admin">Administration</a>
+                        {% endif %}
+                        <form method="post" action="{{ path('app_logout') }}">
+                            <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('logout') }}">
+                            <button class="btn-link" type="submit">Déconnexion</button>
+                        </form>
+                    {% else %}
+                        <a href="{{ path('app_login') }}">Connexion</a>
+                        <a href="{{ path('app_register') }}">Créer un compte</a>
+                    {% endif %}
+                </nav>
             </div>
             <div class="container">
                 <twig:CategoryNav />
@@ -32,6 +40,11 @@
         </header>
 
         <main id="contenu" class="container">
+            {% for type, messages in app.flashes %}
+                {% for message in messages %}
+                    <p class="alert alert-{{ type }}" role="{{ type == 'error' ? 'alert' : 'status' }}">{{ message }}</p>
+                {% endfor %}
+            {% endfor %}
             {% block body %}{% endblock %}
         </main>
 

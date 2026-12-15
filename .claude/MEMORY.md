@@ -4,7 +4,12 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-14 14:59** — Branche `feature/06-catalogue`. Étapes 1 à 6 de `PLAN.md` terminées ; étapes 1 à 5 et caractéristiques guitares commitées, étape 6 **non commitée**. Étape 6 : `dev-symfony` (catalogue « Lutherie du Marais » : `/`, `/categorie/{slug}`, `/produit/{uuid}`, pagination 12/page via `CatalogQuery` + `ProductCatalog`, filtre Twig `price`, composant `CategoryNav`, thème CSS), `testeur` (24 tests), `verificateur` OK — PHPUnit 54 tests verts. Fiche : `documentation-dev/2026-12-14_14-59_Etape-6-catalogue-public.md`. Prochaine étape : étape 7 (authentification, `dev-symfony` puis audit `auditeur-securite`) de `PLAN.md`.
+- **2026-12-15 09:35** — Branche `feature/07-authentification`. Étapes 1 à 6 commitées. **Étape 7 (authentification) terminée et vérifiée, en attente du commit par l'utilisateur.**
+  - Correctifs N1–N6 du contre-audit vérifiés (lints dev + prod, sondes curl N1 temps indiscernables et N4 message « bloqué » seulement avec le bon mot de passe) ; tests adaptés et complétés (N1, N2, N4, N6). `verificateur` OK : 113 tests, 0 échec, 5 incomplets (/admin sans route avant EasyAdmin). Fiche `documentation-dev/2026-12-15_09-35_Etape-7-authentification.md`, étape 7 cochée dans `PLAN.md`.
+  - Commit proposé : `feat: ajouter l'authentification (connexion, inscription, déconnexion, se souvenir de moi) durcie après audit`.
+  - Prochaine étape : étape 8 (panier Symfony UX Live), sur une nouvelle branche créée par l'utilisateur.
+  - Topologie de préprod (proxy TLS frontal ou non) et valeur réelle de `TRUSTED_PROXIES` : à trancher à l'étape 13 (constat N3).
+  - Docker Desktop doit être démarré côté Windows, puis `docker compose up -d`, avant toute vérification.
 
 ## À faire
 
@@ -14,6 +19,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Concevoir et implémenter le modèle de données + migration initiale — `architecte`, `dev-symfony`, `migrations` (2026-12-14)
 - [x] Données de démo (Foundry) et base de test PHPUnit `app_test` — `testeur`, `devops` (2026-12-14)
 - [x] Catalogue public (liste paginée, filtre par catégorie, fiche produit, thème CSS) — `dev-symfony`, `testeur` (2026-12-14)
+- [x] Authentification (connexion, inscription, déconnexion, remember_me, blocage, limitation des tentatives), audit + contre-audit — `dev-symfony`, `testeur`, `auditeur-securite`, `devops`, `migrations` (2026-12-15)
 - [ ] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs`
 - [ ] Mettre en place la CI GitHub Actions (préproduction)
 
@@ -35,6 +41,8 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Données de démo : une seule voie (`AppFixtures` → `AppStory`), images copiées depuis `fixtures/images/` en `demo-*` ; dossier d'uploads paramétré par `app.demo_uploads_dir` (`var/test-uploads` en env test) ; pas de commandes de démo avant le workflow (étape 9) (2026-12-14).
 - Caractéristiques des guitares sur `Product` (ADR `docs/architecture/decisions/0002-caracteristiques-guitares.md`) : `brand` `VARCHAR(100)` nullable indexé (pas d'entité `Brand`), `manufactureYear` `SMALLINT UNSIGNED` nullable (1800 ≤ année ≤ année courante, et obligatoire si état `vintage`, via `#[Assert\Callback]` — décision utilisateur), `condition` enum `App\Enum\ProductCondition` (`new`/`used`/`vintage`) non nullable défaut `new`, colonne `product_condition` (`CONDITION` réservé), `leftHanded` booléen défaut `false`, `stringCount` `SMALLINT UNSIGNED` nullable (4 à 12) ; aucune règle par catégorie ; pas de copie dans le snapshot `OrderItem` ; marques **fictives** dans les données de démo — décision utilisateur (2026-12-14).
 - Catalogue (étape 6) : filtre par **catégorie uniquement** (slug), pagination simple à 12 produits par page (Paginator Doctrine, sans bundle), CSS maison sobre via AssetMapper (sans framework CSS) — décision utilisateur (2026-12-14).
+- Authentification (étape 7) : compte actif dès l'inscription (pas de confirmation d'email) ; mot de passe de 12 caractères minimum + `NotCompromisedPassword` (désactivée en env test) ; option « Se souvenir de moi » ; pas de page « Mon compte » — décision utilisateur (2026-12-14).
+- Correctifs de l'audit de l'étape 7, tous retenus par l'utilisateur (2026-12-14) : en-têtes de sécurité nginx, `when@prod` (trusted_hosts/proxies, cookies `Secure`), `/admin` en `IS_AUTHENTICATED_FULLY`, inscription concurrente sans 500, CSRF double-submit sur connexion/déconnexion, retrait du bloc CDN FrankenPHP ; **limitation des tentatives** (`symfony/rate-limiter`, connexion et inscription) avec masquage du délai d'énumération ; **blocage de compte** (champ `isBlocked` sur `User` + `UserChecker`).
 
 ## Points ouverts
 
@@ -42,7 +50,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Imagick non installé dans l'image `php` (`gd` suffit pour LiipImagine) ; tag Mailpit `latest` à épingler.
 - `config/bundles.php`, `config/preload.php`, `config/reference.php` sans `declare(strict_types=1);` : fichiers réécrits par Flex, laissés tels quels.
 - Routes EasyAdmin importées par la recette, mais aucun contrôle d'accès `ROLE_ADMIN` : à poser avec le Dashboard. Mapping Vich et filtre Liip validés par les fixtures (nginx 200, miniature générée) ; upload HTTP réel à tester avec l'admin.
-- `config/packages/security.yaml` encore sur le provider `users_in_memory` : à relier à l'entité `User` (provider entity, propriété `email`) à l'étape d'authentification.
+- 5 tests `/admin` marqués incomplets (pas de route avant le Dashboard EasyAdmin) : à compléter avec l'admin.
 - Table `messenger_messages` créée par la migration initiale (transport Doctrine de Messenger, `--webapp`) : conservée par défaut (utile pour l'envoi asynchrone des emails) ; à retirer seulement sur décision.
 - Commandes de démo (étape 9) : les références de commande doivent passer par `OrderReferenceGenerator` (ou initialiser `order_reference_counter` en cohérence) ; changer les statuts par le workflow, jamais en forçant la propriété.
 - Tests unitaires restant à écrire par `testeur` : `OrderItemTest`, `OrderTest`, `UserTest`, `OrderReferenceGeneratorTest` (liste dans l'ADR 0001) ; `ProductTest` fait.
@@ -51,3 +59,4 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Libellés de `ProductCondition::label()` en français en dur : à passer en clés de traduction à l'étape de traduction.
 - Catalogue : page 404 non personnalisée en français ; pas de `<meta description>` ; nom de boutique « Lutherie du Marais » codé en dur dans `base.html.twig` ; contraste des couleurs non mesuré avec un outil ; `CategoryNav` fait une requête par page (cache possible plus tard).
 - Tests du catalogue : sélecteurs fondés sur des classes CSS (`.card`, `.badge-out`, `.placeholder`…) — renommer ces classes casse les tests ; pagination `rel=prev/next` et `aria-current` non testés.
+- Étape 13 (préprod) : fixer `TRUSTED_PROXIES` à l'IP/CIDR exact du seul proxy frontal (jamais `REMOTE_ADDR` ni plage privée si nginx est joignable directement), proxy qui écrase `X-Forwarded-For` et envoie `X-Forwarded-Proto`/`Host`, nginx non publié ; surcharger `TRUSTED_HOSTS` ; activer HSTS ; stockage partagé des limiteurs si plusieurs conteneurs `php` ; CSP `script-src` à compléter ; documenter dans `docs/devops/vps-preprod.md`.
