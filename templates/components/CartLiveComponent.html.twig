@@ -1,0 +1,56 @@
+<div{{ attributes }}>
+    <p class="cart-msg{{ messageIsError ? ' msg-error' : '' }}" role="status" aria-live="polite">{{ message }}</p>
+
+    {% if this.lines is empty %}
+        <p class="cart-empty">Votre panier est vide.</p>
+        <p><a href="{{ path('app_catalog_index') }}">Parcourir le catalogue</a></p>
+    {% else %}
+        <table class="cart-table">
+            <caption class="visually-hidden">Contenu de votre panier</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Article</th>
+                    <th scope="col">Prix unitaire</th>
+                    <th scope="col">Quantité</th>
+                    <th scope="col">Sous-total</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for line in this.lines %}
+                    {% set product = line.product %}
+                    <tr>
+                        <td class="cart-item">
+                            <div class="cart-thumb">{% include 'catalog/_image.html.twig' with {product: product, filter: 'product_thumbnail'} only %}</div>
+                            <a href="{{ path('app_catalog_product', {id: product.id}) }}">{{ product.name }}</a>
+                        </td>
+                        <td>{{ product.priceInCents|price }}</td>
+                        <td>
+                            <div class="qty">
+                                <button class="btn-qty" type="button" data-action="live#action" data-live-action-param="decrement" data-live-product-id-param="{{ product.id }}" aria-label="Diminuer la quantité de {{ product.name }}">−</button>
+                                <input type="number" inputmode="numeric" min="1" max="{{ product.stock }}" step="1" data-model="on(change)|quantities[{{ product.id }}]" aria-label="Quantité de {{ product.name }}">
+                                <button class="btn-qty" type="button" data-action="live#action" data-live-action-param="increment" data-live-product-id-param="{{ product.id }}" aria-label="Augmenter la quantité de {{ product.name }}">+</button>
+                            </div>
+                        </td>
+                        <td>{{ line.subtotalInCents|price }}</td>
+                        <td>
+                            <button class="btn-link" type="button" data-action="live#action" data-live-action-param="remove" data-live-product-id-param="{{ product.id }}">Retirer<span class="visually-hidden"> {{ product.name }}</span></button>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th scope="row" colspan="3">Total ({{ this.itemCount }} article{{ this.itemCount > 1 ? 's' : '' }})</th>
+                    <td class="cart-total">{{ this.totalInCents|price }}</td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+        <div class="cart-actions">
+            <button class="btn-link" type="button" data-action="live#action" data-live-action-param="clear">Vider le panier</button>
+            {# Étape 9 : ce lien deviendra « Commander » (création de la commande). #}
+            <span class="btn btn-disabled" aria-disabled="true" role="link">Commander (bientôt disponible)</span>
+        </div>
+    {% endif %}
+</div>

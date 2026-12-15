@@ -15,7 +15,7 @@
                 {% elseif product.stock == 1 %}Disponible : dernier exemplaire
                 {% else %}En stock ({{ product.stock }} disponibles){% endif %}
             </p>
-            {# Étape 8 : bouton « Ajouter au panier » (Live Component) à placer ici. #}
+            <twig:AddToCartButton productId="{{ product.id }}" :showQuantity="true" />
 
             {% if product.description %}<p class="description">{{ product.description|nl2br }}</p>{% endif %}
 

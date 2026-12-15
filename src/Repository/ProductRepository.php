@@ -9,6 +9,8 @@ use App\Entity\Product;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Bridge\Doctrine\Types\UuidType;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * @extends ServiceEntityRepository<Product>
@@ -42,5 +44,38 @@ class ProductRepository extends ServiceEntityRepository
 
         // fetchJoinCollection false : jointure ManyToOne, pas de collection à dédoublonner.
         return new Paginator($qb, false);
+    }
+
+    /**
+     * Charge d'un coup les produits correspondant aux UUID donnés (panier).
+     * Les UUID inconnus sont simplement absents du résultat.
+     *
+     * @param list<string> $uuids UUID au format RFC 4122, déjà validés
+     *
+     * @return array<string, Product> produits indexés par UUID (chaîne)
+     */
+    public function findByUuids(array $uuids): array
+    {
+        if ([] === $uuids) {
+            return [];
+        }
+
+        // Un paramètre typé « uuid » par identifiant : indépendant du stockage natif ou binaire.
+        $qb = $this->createQueryBuilder('p');
+        $placeholders = [];
+        foreach (array_values($uuids) as $i => $uuid) {
+            $placeholders[] = ':id'.$i;
+            $qb->setParameter('id'.$i, Uuid::fromString($uuid), UuidType::NAME);
+        }
+
+        /** @var list<Product> $products */
+        $products = $qb->where('p.id IN ('.implode(', ', $placeholders).')')->getQuery()->getResult();
+
+        $indexed = [];
+        foreach ($products as $product) {
+            $indexed[$product->getId()->toRfc4122()] = $product;
+        }
+
+        return $indexed;
     }
 }

@@ -19,6 +19,7 @@
                 <a class="brand" href="{{ path('app_catalog_index') }}">Lutherie du Marais</a>
                 <p class="tagline">Guitares et matériel pour passionnés</p>
                 <nav class="user-nav" aria-label="Compte">
+                    <twig:CartCounter />
                     {% if is_granted('IS_AUTHENTICATED') %}
                         <span>Bonjour {{ app.user.firstName }}</span>
                         {% if is_granted('ROLE_ADMIN') %}

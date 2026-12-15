@@ -4,11 +4,11 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-15 09:35** — Branche `feature/07-authentification`. Étapes 1 à 6 commitées. **Étape 7 (authentification) terminée et vérifiée, en attente du commit par l'utilisateur.**
-  - Correctifs N1–N6 du contre-audit vérifiés (lints dev + prod, sondes curl N1 temps indiscernables et N4 message « bloqué » seulement avec le bon mot de passe) ; tests adaptés et complétés (N1, N2, N4, N6). `verificateur` OK : 113 tests, 0 échec, 5 incomplets (/admin sans route avant EasyAdmin). Fiche `documentation-dev/2026-12-15_09-35_Etape-7-authentification.md`, étape 7 cochée dans `PLAN.md`.
-  - Commit proposé : `feat: ajouter l'authentification (connexion, inscription, déconnexion, se souvenir de moi) durcie après audit`.
-  - Prochaine étape : étape 8 (panier Symfony UX Live), sur une nouvelle branche créée par l'utilisateur.
-  - Topologie de préprod (proxy TLS frontal ou non) et valeur réelle de `TRUSTED_PROXIES` : à trancher à l'étape 13 (constat N3).
+- **2026-12-15 11:29** — Branche `feature/08-panier`. Étapes 1 à 7 commitées. **Étape 8 (panier) terminée et vérifiée, en attente du commit par l'utilisateur.**
+  - `CartService` (session), composants Live `AddToCartButton`, `CartCounter`, `CartLiveComponent`, page `/panier`. `verificateur` OK : 168 tests, 0 échec, 5 incomplets (/admin). Fiche `documentation-dev/2026-12-15_11-29_Etape-8-panier.md`, étape 8 cochée dans `PLAN.md`.
+  - Commit proposé : `feat: ajouter le panier en session (CartService, composants Live AddToCartButton, CartCounter et CartLiveComponent, page /panier)`.
+  - Prochaine étape : étape 9 (commande et workflow `order_process`), nouvelle branche créée par l'utilisateur ; « Commander » sur `/panier` est un emplacement inactif à brancher.
+  - Topologie de préprod et valeur réelle de `TRUSTED_PROXIES` : à trancher à l'étape 13 (constat N3).
   - Docker Desktop doit être démarré côté Windows, puis `docker compose up -d`, avant toute vérification.
 
 ## À faire
@@ -20,6 +20,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Données de démo (Foundry) et base de test PHPUnit `app_test` — `testeur`, `devops` (2026-12-14)
 - [x] Catalogue public (liste paginée, filtre par catégorie, fiche produit, thème CSS) — `dev-symfony`, `testeur` (2026-12-14)
 - [x] Authentification (connexion, inscription, déconnexion, remember_me, blocage, limitation des tentatives), audit + contre-audit — `dev-symfony`, `testeur`, `auditeur-securite`, `devops`, `migrations` (2026-12-15)
+- [x] Panier en session (CartService, composants Live, compteur d'en-tête, page /panier) — `dev-symfony`, `testeur` (2026-12-15)
 - [ ] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs`
 - [ ] Mettre en place la CI GitHub Actions (préproduction)
 
@@ -43,6 +44,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Catalogue (étape 6) : filtre par **catégorie uniquement** (slug), pagination simple à 12 produits par page (Paginator Doctrine, sans bundle), CSS maison sobre via AssetMapper (sans framework CSS) — décision utilisateur (2026-12-14).
 - Authentification (étape 7) : compte actif dès l'inscription (pas de confirmation d'email) ; mot de passe de 12 caractères minimum + `NotCompromisedPassword` (désactivée en env test) ; option « Se souvenir de moi » ; pas de page « Mon compte » — décision utilisateur (2026-12-14).
 - Correctifs de l'audit de l'étape 7, tous retenus par l'utilisateur (2026-12-14) : en-têtes de sécurité nginx, `when@prod` (trusted_hosts/proxies, cookies `Secure`), `/admin` en `IS_AUTHENTICATED_FULLY`, inscription concurrente sans 500, CSRF double-submit sur connexion/déconnexion, retrait du bloc CDN FrankenPHP ; **limitation des tentatives** (`symfony/rate-limiter`, connexion et inscription) avec masquage du délai d'énumération ; **blocage de compte** (champ `isBlocked` sur `User` + `UserChecker`).
+- Panier (étape 8) : panier invité en session autorisé (compte exigé seulement pour commander, panier conservé à la connexion) ; quantité plafonnée au stock (produit épuisé = bouton désactivé, stock décrémenté seulement au paiement) ; bouton « Ajouter au panier » sur la fiche (avec quantité) et sur les cartes du catalogue (quantité 1) ; compteur d'articles en direct dans l'en-tête — décision utilisateur (2026-12-15).
 
 ## Points ouverts
 
@@ -60,3 +62,4 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Catalogue : page 404 non personnalisée en français ; pas de `<meta description>` ; nom de boutique « Lutherie du Marais » codé en dur dans `base.html.twig` ; contraste des couleurs non mesuré avec un outil ; `CategoryNav` fait une requête par page (cache possible plus tard).
 - Tests du catalogue : sélecteurs fondés sur des classes CSS (`.card`, `.badge-out`, `.placeholder`…) — renommer ces classes casse les tests ; pagination `rel=prev/next` et `aria-current` non testés.
 - Étape 13 (préprod) : fixer `TRUSTED_PROXIES` à l'IP/CIDR exact du seul proxy frontal (jamais `REMOTE_ADDR` ni plage privée si nginx est joignable directement), proxy qui écrase `X-Forwarded-For` et envoie `X-Forwarded-Proto`/`Host`, nginx non publié ; surcharger `TRUSTED_HOSTS` ; activer HSTS ; stockage partagé des limiteurs si plusieurs conteneurs `php` ; CSP `script-src` à compléter ; documenter dans `docs/devops/vps-preprod.md`.
+- Panier : comportement JavaScript des composants Live non testé dans un vrai navigateur (surtout la saisie de quantité `quantities[uuid]`) ; panier perdu à la déconnexion (`invalidate_session` par défaut, conservé faute d'autre décision) ; `CartCounter` lit la session sans requête et peut compter un produit disparu tant que le panier n'est pas affiché.
