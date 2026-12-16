@@ -7,6 +7,9 @@
     <article class="product">
         <div class="product-media">{% include 'catalog/_image.html.twig' with {product: product, filter: 'product_detail'} only %}</div>
         <div class="product-info">
+            {% if product.brand or product.manufactureYear %}
+                <p class="card-brand">{{ product.brand }}{% if product.brand and product.manufactureYear %} <span aria-hidden="true">·</span> {% endif %}{{ product.manufactureYear }}</p>
+            {% endif %}
             <h1>{{ product.name }}</h1>
             {% include 'catalog/_badges.html.twig' with {product: product} only %}
             <p class="price price-large">{{ product.priceInCents|price }}</p>

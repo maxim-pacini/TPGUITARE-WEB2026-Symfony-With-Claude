@@ -11,7 +11,8 @@ use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
-use Symfony\UX\LiveComponent\Attribute\PreReRender;
+use Symfony\UX\LiveComponent\Attribute\PostHydrate;
+use Symfony\UX\LiveComponent\Attribute\PreDehydrate;
 use Symfony\UX\LiveComponent\ComponentToolsTrait;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
@@ -31,10 +32,23 @@ final class CartLiveComponent
     /**
      * Quantités saisies, indexées par UUID de produit (champ numérique de chaque ligne).
      *
+     * Le navigateur envoie une saisie sous la forme d'un chemin imbriqué
+     * (`updated: {"quantities.<uuid>": "6"}`) : le hook `onUpdated` de la prop ne se
+     * déclenche pas dans ce cas, d'où le traitement dans applyEditedQuantities().
+     *
      * @var array<string, mixed>
      */
-    #[LiveProp(writable: true, onUpdated: 'onQuantitiesUpdated')]
+    #[LiveProp(writable: true)]
     public array $quantities = [];
+
+    /**
+     * Quantités du dernier rendu (non modifiable, protégée par la somme de contrôle) :
+     * sert à distinguer une vraie saisie d'une valeur simplement renvoyée par le client.
+     *
+     * @var array<string, int>
+     */
+    #[LiveProp]
+    public array $renderedQuantities = [];
 
     public ?string $message = null;
     public bool $messageIsError = false;
@@ -61,13 +75,22 @@ final class CartLiveComponent
         return $this->cart->getItemCount();
     }
 
-    #[PreReRender]
+    /**
+     * Avant chaque rendu, initial compris : les champs reflètent le panier réel
+     * (sans quantités initiales, le champ est vide et la saisie lève l'erreur
+     * JavaScript « Invalid model name »).
+     */
+    #[PreDehydrate]
     public function syncQuantities(): void
     {
+        if (!$this->cart->isAvailable()) {
+            return;
+        }
         $this->quantities = [];
         foreach ($this->cart->getLines() as $line) {
             $this->quantities[$line->product->getId()->toRfc4122()] = $line->quantity;
         }
+        $this->renderedQuantities = $this->quantities;
     }
 
     #[LiveAction]
@@ -118,14 +141,22 @@ final class CartLiveComponent
     }
 
     /**
-     * Hook appelé quand le client modifie une quantité saisie.
+     * Applique les quantités saisies par le client, avant toute action.
      *
-     * @param array<string, mixed> $previous
+     * Seules les valeurs différentes de celles du dernier rendu sont des saisies :
+     * les autres sont renvoyées telles quelles par le navigateur et ne doivent pas
+     * écraser un panier modifié entre-temps (autre onglet). Chaque saisie est
+     * revalidée (UUID présent dans le panier, entier ≥ 1, plafonds stock et MAX_QUANTITY).
      */
-    public function onQuantitiesUpdated(mixed $previous = null): void
+    #[PostHydrate]
+    public function applyEditedQuantities(): void
     {
         foreach ($this->quantities as $productId => $value) {
-            $line = $this->findLine((string) $productId);
+            $productId = (string) $productId;
+            if (\array_key_exists($productId, $this->renderedQuantities) && $value === $this->renderedQuantities[$productId]) {
+                continue;
+            }
+            $line = $this->findLine($productId);
             if (null === $line) {
                 continue;
             }

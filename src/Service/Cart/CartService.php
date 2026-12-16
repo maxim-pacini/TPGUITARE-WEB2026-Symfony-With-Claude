@@ -6,6 +6,7 @@ namespace App\Service\Cart;
 
 use App\Entity\Product;
 use App\Repository\ProductRepository;
+use Symfony\Component\HttpFoundation\Exception\SessionNotFoundException;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Uid\Uuid;
 
@@ -146,6 +147,21 @@ class CartService
     public function getItemCount(): int
     {
         return array_sum($this->read());
+    }
+
+    /**
+     * Le panier n'est accessible que dans une requête avec session (pas hors requête,
+     * par exemple lors du pré-rendu d'un composant dans un test).
+     */
+    public function isAvailable(): bool
+    {
+        try {
+            $this->requestStack->getSession();
+        } catch (SessionNotFoundException) {
+            return false;
+        }
+
+        return true;
     }
 
     public function isEmpty(): bool

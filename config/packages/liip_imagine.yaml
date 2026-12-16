@@ -9,7 +9,7 @@ liip_imagine:
         product_thumbnail:
             quality: 80
             filters:
-                thumbnail: { size: [300, 300], mode: outbound }
+                thumbnail: { size: [480, 480], mode: outbound }
         admin_thumbnail:
             quality: 75
             filters:

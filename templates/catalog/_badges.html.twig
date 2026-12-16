@@ -1,5 +1,5 @@
 <ul class="badges">
-    <li class="badge badge-condition">{{ product.condition.label }}</li>
+    <li class="badge badge-condition{{ product.condition.value == 'vintage' ? ' badge-vintage' : '' }}">{{ product.condition.label }}</li>
     {% if product.leftHanded %}<li class="badge">Pour gaucher</li>{% endif %}
     {% if product.stock == 0 %}
         <li class="badge badge-out">Rupture de stock</li>

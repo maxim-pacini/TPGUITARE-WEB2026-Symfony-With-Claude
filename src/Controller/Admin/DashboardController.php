@@ -60,7 +60,7 @@ final class DashboardController extends AbstractDashboardController
 
     public function configureDashboard(): Dashboard
     {
-        return Dashboard::new()->setTitle('Lutherie du Marais — Administration');
+        return Dashboard::new()->setTitle('À fleur de cordes — Administration');
     }
 
     public function configureMenuItems(): iterable

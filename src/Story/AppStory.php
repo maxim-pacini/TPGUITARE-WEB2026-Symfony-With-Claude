@@ -47,19 +47,19 @@ final class AppStory extends Story
      * @var list<array{0: string, 1: string, 2: int, 3: int, 4: ?string, 5: string, 6: string, 7: ProductCondition, 8: ?int, 9: bool, 10: ?int}>
      */
     private const array PRODUITS = [
-        ['electriques', 'Stratus Standard 1998', 189000, 1, 'guitare-electrique-rouge', 'Guitare électrique double coupe, trois micros simples, vernis d\'origine. Instrument d\'occasion en très bon état, révisé en atelier.', 'Marlowe', ProductCondition::Used, 1998, false, 6],
-        ['electriques', 'Stratus Vintage 1962 Reissue', 349000, 1, 'guitare-electrique-sunburst', 'Réédition fidèle d\'un modèle des années 60 : manche en érable, finition sunburst patinée. Pièce de collection.', 'Marlowe', ProductCondition::New, null, false, 6],
-        ['electriques', 'Lespaul Custom Noir', 279900, 2, 'guitare-electrique-rouge', 'Corps en acajou, table érable, deux humbuckers chauds. Sustain généreux pour le blues et le rock.', 'Valcourt', ProductCondition::New, null, false, 6],
-        ['electriques', 'Telecast Série Atelier', 129900, 4, 'guitare-electrique-sunburst', 'Simple coupe aux micros claquants, idéale pour le country et le funk. Livrée avec housse.', 'Marlowe', ProductCondition::New, null, false, 6],
-        ['electriques', 'Offset Jazzline', 99900, 6, 'guitare-electrique-rouge', 'Corps asymétrique, vibrato flottant, sonorité surf et indie. Bon rapport qualité-prix.', 'Fabrelli', ProductCondition::New, null, true, 6],
-        ['electriques', 'Demi-caisse Jazz 335', 215000, 0, 'guitare-electrique-sunburst', 'Demi-caisse à double pan coupé, rondeur jazzy et chaleur. Actuellement en rupture, réassort prévu.', 'Valcourt', ProductCondition::New, null, false, 6],
+        ['electriques', 'Stratus Standard 1998', 189000, 1, 'electrique-strat-sunburst', 'Guitare électrique double coupe, trois micros simples, vernis d\'origine. Instrument d\'occasion en très bon état, révisé en atelier.', 'Marlowe', ProductCondition::Used, 1998, false, 6],
+        ['electriques', 'Stratus Vintage 1962 Reissue', 349000, 1, 'electrique-strat-sunburst', 'Réédition fidèle d\'un modèle des années 60 : manche en érable, finition sunburst patinée. Pièce de collection.', 'Marlowe', ProductCondition::New, null, false, 6],
+        ['electriques', 'Lespaul Custom Noir', 279900, 2, 'electrique-single-cut-cerise', 'Corps en acajou, table érable, deux humbuckers chauds. Sustain généreux pour le blues et le rock.', 'Valcourt', ProductCondition::New, null, false, 6],
+        ['electriques', 'Telecast Série Atelier', 129900, 4, 'electrique-tele-blonde', 'Simple coupe aux micros claquants, idéale pour le country et le funk. Livrée avec housse.', 'Marlowe', ProductCondition::New, null, false, 6],
+        ['electriques', 'Offset Jazzline', 99900, 6, 'electrique-tele-blonde', 'Corps asymétrique, vibrato flottant, sonorité surf et indie. Bon rapport qualité-prix.', 'Fabrelli', ProductCondition::New, null, true, 6],
+        ['electriques', 'Demi-caisse Jazz 335', 215000, 0, 'electrique-demi-caisse', 'Demi-caisse à double pan coupé, rondeur jazzy et chaleur. Actuellement en rupture, réassort prévu.', 'Valcourt', ProductCondition::New, null, false, 6],
         ['electriques', 'Prototype Luthier n°7 (1974)', 890000, 1, null, 'Pièce unique d\'un luthier indépendant, un seul exemplaire connu. Certificat d\'authenticité fourni.', 'Atelier Brisemont', ProductCondition::Vintage, 1974, false, 6],
-        ['electriques', 'Guitare d\'initiation Rock Starter', 24900, 15, 'guitare-electrique-rouge', 'Pack débutant : guitare, housse et accordeur. Facile à jouer, parfaite pour les premiers accords.', 'Sonoris', ProductCondition::New, null, false, 6],
-        ['acoustiques', 'Dreadnought Folk D-28', 159000, 3, 'guitare-acoustique', 'Table épicéa massif, fond et éclisses en palissandre. Grave puissant et aigus cristallins.', 'Brisemont', ProductCondition::New, null, true, 6],
-        ['acoustiques', 'Auditorium Grand Concert', 119000, 5, 'guitare-acoustique', 'Format confortable avec pan coupé et électronique intégrée, prête pour la scène.', 'Brisemont', ProductCondition::New, null, false, 6],
-        ['acoustiques', 'Parlor Antique 1931', 520000, 1, 'guitare-acoustique', 'Petite guitare de salon des années 30, bois ancien, son boisé et intime. Pièce de collectionneur.', 'Brisemont', ProductCondition::Vintage, 1931, false, 6],
-        ['acoustiques', 'Folk Voyage Compacte', 34900, 12, 'guitare-acoustique', 'Format réduit pour la route, livrée avec sac de transport rembourré.', 'Sonoris', ProductCondition::New, null, false, 6],
-        ['acoustiques', 'Douze cordes Americana', 89900, 2, 'guitare-acoustique', 'Douze cordes au son cristallin, table en cèdre rouge. Idéale pour l\'accompagnement.', 'Fabrelli', ProductCondition::New, null, false, 12],
+        ['electriques', 'Guitare d\'initiation Rock Starter', 24900, 15, 'electrique-single-cut-cerise', 'Pack débutant : guitare, housse et accordeur. Facile à jouer, parfaite pour les premiers accords.', 'Sonoris', ProductCondition::New, null, false, 6],
+        ['acoustiques', 'Dreadnought Folk D-28', 159000, 3, 'acoustique-dreadnought', 'Table épicéa massif, fond et éclisses en palissandre. Grave puissant et aigus cristallins.', 'Brisemont', ProductCondition::New, null, true, 6],
+        ['acoustiques', 'Auditorium Grand Concert', 119000, 5, 'acoustique-auditorium', 'Format confortable avec pan coupé et électronique intégrée, prête pour la scène.', 'Brisemont', ProductCondition::New, null, false, 6],
+        ['acoustiques', 'Parlor Antique 1931', 520000, 1, 'acoustique-dreadnought', 'Petite guitare de salon des années 30, bois ancien, son boisé et intime. Pièce de collectionneur.', 'Brisemont', ProductCondition::Vintage, 1931, false, 6],
+        ['acoustiques', 'Folk Voyage Compacte', 34900, 12, 'acoustique-auditorium', 'Format réduit pour la route, livrée avec sac de transport rembourré.', 'Sonoris', ProductCondition::New, null, false, 6],
+        ['acoustiques', 'Douze cordes Americana', 89900, 2, 'acoustique-dreadnought', 'Douze cordes au son cristallin, table en cèdre rouge. Idéale pour l\'accompagnement.', 'Fabrelli', ProductCondition::New, null, false, 12],
         ['acoustiques', 'Jumbo Électro-acoustique Prestige', 149000, 0, null, 'Jumbo à préampli intégré et accordeur. Rupture de stock temporaire.', 'Valcourt', ProductCondition::New, null, false, 6],
         ['classiques', 'Classique Concert Cèdre', 74900, 5, 'guitare-classique', 'Table en cèdre massif, manche acajou, cordes nylon. Sonorité ronde pour le répertoire classique.', 'Ostinato', ProductCondition::New, null, false, 6],
         ['classiques', 'Flamenca Blanca Tradition', 98000, 2, 'guitare-classique', 'Cyprès blond et table épicéa, action basse, attaque sèche propre au flamenco.', 'Ostinato', ProductCondition::New, null, false, 6],
@@ -184,8 +184,10 @@ final class AppStory extends Story
      */
     private function installerImage(string $source): string
     {
-        $fichierSource = \sprintf('%s/fixtures/images/%s.jpg', $this->projectDir, $source);
-        $nom = \sprintf('%s%s.jpg', self::PREFIXE_IMAGE, bin2hex(random_bytes(8)));
+        // La source est fournie sans extension : photo WebP si elle existe, sinon silhouette JPEG.
+        $extension = is_file(\sprintf('%s/fixtures/images/%s.webp', $this->projectDir, $source)) ? 'webp' : 'jpg';
+        $fichierSource = \sprintf('%s/fixtures/images/%s.%s', $this->projectDir, $source, $extension);
+        $nom = \sprintf('%s%s.%s', self::PREFIXE_IMAGE, bin2hex(random_bytes(8)), $extension);
 
         $this->filesystem->copy($fichierSource, $this->dossierUploads().'/'.$nom);
 

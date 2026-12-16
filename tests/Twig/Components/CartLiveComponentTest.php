@@ -218,4 +218,91 @@ final class CartLiveComponentTest extends WebTestCase
 
         self::assertStringContainsString('Total (999 articles)', $rendu);
     }
+
+    /**
+     * Non-régression : le navigateur (live_controller.js) envoie la saisie du champ
+     * `data-model="quantities[<uuid>]"` sous la forme d'un chemin imbriqué
+     * `updated: {"quantities.<uuid>": "6"}`, jamais `quantities` entier.
+     */
+    public function testSaisieEnvoyeeCommeLeNavigateurMetAJourLaLigne(): void
+    {
+        $p = ProductFactory::createOne(['stock' => 10, 'priceInCents' => 1000]);
+        $this->remplir($p, 1);
+
+        $rendu = $this->panier()->set('quantities.'.$p->getId()->toRfc4122(), '6')->render()->toString();
+
+        self::assertStringContainsString('60,00', $rendu);
+        self::assertStringContainsString('Total (6 articles)', $rendu);
+    }
+
+    public function testSaisieImbriqueeInvalideOuExcessiveRevalidee(): void
+    {
+        $p = ProductFactory::createOne(['stock' => 4, 'priceInCents' => 1000]);
+        $this->remplir($p, 2);
+        $panier = $this->panier();
+        $chemin = 'quantities.'.$p->getId()->toRfc4122();
+
+        $rendu = $panier->set($chemin, '0')->render()->toString();
+        self::assertStringContainsString('Quantité invalide', $rendu);
+        self::assertStringContainsString('Total (2 articles)', $rendu);
+
+        $rendu = $panier->set($chemin, '5000')->render()->toString();
+        self::assertStringContainsString('Stock limité', $rendu);
+        self::assertStringContainsString('Total (4 articles)', $rendu);
+    }
+
+    /**
+     * Le champ numérique doit être pré-rempli dès le premier affichage : les props
+     * initiales contiennent la quantité de chaque ligne (sinon champ vide et erreur
+     * JavaScript « Invalid model name » à la saisie).
+     */
+    public function testPropsInitialesContiennentLesQuantites(): void
+    {
+        $p = ProductFactory::createOne(['stock' => 10]);
+        $this->remplir($p, 3);
+
+        $crawler = $this->client->request('GET', '/panier');
+        $props = json_decode((string) $crawler->filter('[data-live-name-value="CartLiveComponent"]')->attr('data-live-props-value'), true, 512, \JSON_THROW_ON_ERROR);
+
+        self::assertSame([$p->getId()->toRfc4122() => 3], $props['quantities']);
+    }
+
+    /**
+     * Les quantités renvoyées dans les props (état du dernier rendu) ne doivent pas
+     * écraser le panier si celui-ci a changé entre-temps (autre onglet) : seule une
+     * saisie réelle compte.
+     */
+    public function testPropsPerimeesNEcrasentPasLePanier(): void
+    {
+        $p = ProductFactory::createOne(['stock' => 10]);
+        $id = $p->getId()->toRfc4122();
+        $this->remplir($p, 1);
+
+        // Page panier affichée : on garde ses props comme le ferait le navigateur.
+        $crawler = $this->client->request('GET', '/panier');
+        $props = json_decode((string) $crawler->filter('[data-live-name-value="CartLiveComponent"]')->attr('data-live-props-value'), true, 512, \JSON_THROW_ON_ERROR);
+        self::assertSame([$id => 1], $props['quantities']);
+
+        $this->remplir($p, 2); // autre onglet : le panier passe à 3
+
+        $this->client->request('POST', '/_components/CartLiveComponent/increment', [
+            'data' => json_encode(['props' => $props, 'updated' => [], 'args' => ['productId' => $id]], \JSON_THROW_ON_ERROR),
+        ]);
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Total (4 articles)', (string) $this->client->getResponse()->getContent(), 'Les props du dernier rendu ne doivent pas ramener le panier à 1.');
+    }
+
+    public function testIncrementsSuccessifsDepassentUn(): void
+    {
+        $p = ProductFactory::createOne(['stock' => 15]);
+        $this->remplir($p, 1);
+        $panier = $this->panier();
+        $id = $p->getId()->toRfc4122();
+
+        $panier->call('increment', ['productId' => $id]);
+        $rendu = $panier->call('increment', ['productId' => $id])->render()->toString();
+
+        self::assertStringContainsString('Total (3 articles)', $rendu);
+    }
 }

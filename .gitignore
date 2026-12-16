@@ -31,3 +31,6 @@
 /.php-cs-fixer.php
 /.php-cs-fixer.cache
 ###< friendsofphp/php-cs-fixer ###
+
+# Maquette de design (projet Node source, non versionné)
+/fretwood-design/

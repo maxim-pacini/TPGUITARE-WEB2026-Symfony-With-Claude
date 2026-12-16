@@ -4,8 +4,9 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-16 10:23** — Branche `feature/13-vps`. Étapes 1 à 12 commitées ; **étape 13 réduite à la CI GitHub Actions (pas de VPS), terminée et vérifiée localement (541 tests OK), commit à faire par l'utilisateur** (fiche `documentation-dev/2026-12-16_10-23_Etape-13-CI-GitHub-Actions.md`).
-  - **À la reprise :** après le push, vérifier le premier run GitHub Actions (PHP 8.5 dans `setup-php`, `composer install` propre, job `tests` avec MariaDB de service) et corriger si besoin. Préproduction VPS : seulement si l'utilisateur obtient un VPS (reprendre les points ouverts « Étape 13 »). Sinon, étapes « Plus tard » de `PLAN.md` sur décision de l'utilisateur.
+- **2026-12-16 11:36** — Branche `design/v1`. Étape 13 (CI) commitée, premier run GitHub Actions vert (commit `6e164f0`). **Design « À fleur de cordes » intégré et vérifié (541 tests OK), commit à faire par l'utilisateur** (fiche `documentation-dev/2026-12-16_11-36_Design-A-fleur-de-cordes.md`).
+  - **En cours :** l'utilisateur teste le site et signale des fonctionnalités qui ne marchent pas ou manquent : les recueillir, puis corriger (agent `debogueur` si la cause est inconnue, sinon `dev-symfony`), et vérifier le rendu visuel.
+  - Préproduction VPS : seulement si l'utilisateur obtient un VPS (points ouverts « Étape 13 »).
   - Avant toute vérification : démarrer Docker Desktop côté Windows, puis `docker compose up -d` ; le port 127.0.0.1:8000 doit être libre côté Windows. Suite PHPUnit ~9-10 min, jamais deux en parallèle.
   - Barème de progression demandé par l'utilisateur : pourcentage par palier d'agent, indiqué à chaque point d'étape.
 
@@ -24,6 +25,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Back-office EasyAdmin (dashboard, produits, catégories, commandes ship/refund, comptes) + M2 — `dev-symfony`, `testeur` (2026-12-15)
 - [x] Qualité (PHPStan 8, PHP-CS-Fixer), audit global et correctifs, `docs/architecture/overview.md`, `docs/devops/docker-setup.md`, README — `dev-symfony`, `auditeur-securite`, `redacteur-docs`, `devops` (2026-12-15)
 - [x] Mettre en place la CI GitHub Actions (`.github/workflows/ci.yml`, `docs/devops/github-actions.md`) — `devops`, `verificateur` (2026-12-16)
+- [x] Design « À fleur de cordes » d'après la maquette Figma Fretwood (habillage seul) — `dev-symfony`, `verificateur` (2026-12-16)
 - [ ] Préproduction sur VPS (`docs/devops/vps-preprod.md`) — en attente d'un VPS
 
 ## Décisions
@@ -57,6 +59,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Correctifs de l'audit de l'étape 12 retenus par l'utilisateur (2026-12-15) : M-A (stock retiré du formulaire d'édition produit + action « Ajuster le stock (± n) » sous verrou, sans migration), M-B (ports de dev publiés sur 127.0.0.1, phpMyAdmin sans connexion automatique en root), F-A (pas d'interrupteur « bloqué » dans la liste des comptes), F-B (flashs de l'admin échappés), F-C (dimensions d'image limitées), F-D (filtre Liip `cache` retiré), F-E (limites d'upload PHP/nginx ~6-8 Mo), F-G (prix/stock bornés), F-H (droits 775). Reportés à l'étape 13 : M-C (CSP complète), F-F (`server_tokens off`), `php.ini` de production.
 - Étape 13 (CI GitHub Actions et préproduction VPS) : reportée au lendemain ; pas de VPS disponible au 2026-12-15 — décision utilisateur (2026-12-15).
 - Étape 13 limitée à la CI GitHub Actions faute de VPS ; préproduction VPS reportée jusqu'à disponibilité d'un VPS — décision utilisateur (2026-12-16). CI : jobs `qualite` (validate `--no-check-publish`, audit, `cache:warmup --env=dev` puis `composer qa`, lints) et `tests` (MariaDB 11.4 de service en root, migrations sur base vide, `schema:validate`, PHPUnit) ; actions épinglées par version majeure (2026-12-16).
+- Design (maquette Figma Make « Fretwood », dossier `fretwood-design/` non versionné) : nom de boutique **« À fleur de cordes »** ; **habillage seul** (aucune nouvelle fonction : ni filtres marque/année, ni tri, ni recherche, ni favoris) ; CSS pur via AssetMapper, sans Tailwind ni Node ; polices DM Sans et Playfair Display **auto-hébergées** dans `assets/fonts/` (OFL) ; bannière `assets/images/hero.webp` sur l'accueil ; 6 photos de la maquette pour les guitares électriques/acoustiques de démo, marques fictives — décision utilisateur (2026-12-16).
 
 ## Points ouverts
 
@@ -66,7 +69,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Commandes de démo (étape 9) : les références de commande doivent passer par `OrderReferenceGenerator` (ou initialiser `order_reference_counter` en cohérence) ; changer les statuts par le workflow, jamais en forçant la propriété.
 - Images de démo : silhouettes simples générées avec GD, à remplacer si on veut un rendu plus réaliste ; miniatures Liip (`public/media/cache`) non nettoyées au rechargement des fixtures.
 - Libellés de `ProductCondition::label()` en français en dur : à passer en clés de traduction à l'étape de traduction.
-- Catalogue : page 404 non personnalisée en français ; pas de `<meta description>` ; nom de boutique « Lutherie du Marais » codé en dur dans `base.html.twig` ; contraste des couleurs non mesuré avec un outil ; `CategoryNav` fait une requête par page (cache possible plus tard).
+- Catalogue : page 404 non personnalisée en français ; pas de `<meta description>` ; nom de boutique « À fleur de cordes » codé en dur (`base.html.twig`, `_logo.html.twig`, emails, `DashboardController`) ; contraste des couleurs non mesuré avec un outil ; `CategoryNav` fait une requête par page (cache possible plus tard).
 - Tests du catalogue : sélecteurs fondés sur des classes CSS (`.card`, `.badge-out`, `.placeholder`…) — renommer ces classes casse les tests ; pagination `rel=prev/next` et `aria-current` non testés.
 - Étape 13 (préprod) : fixer `TRUSTED_PROXIES` à l'IP/CIDR exact du seul proxy frontal (jamais `REMOTE_ADDR` ni plage privée si nginx est joignable directement), proxy qui écrase `X-Forwarded-For` et envoie `X-Forwarded-Proto`/`Host`, nginx non publié ; surcharger `TRUSTED_HOSTS` ; activer HSTS ; stockage partagé des limiteurs si plusieurs conteneurs `php` ; CSP `script-src` à compléter ; documenter dans `docs/devops/vps-preprod.md`.
 - Panier : comportement JavaScript des composants Live non testé dans un vrai navigateur (surtout la saisie de quantité `quantities[uuid]`) ; panier perdu à la déconnexion (`invalidate_session` par défaut, conservé faute d'autre décision) ; `CartCounter` lit la session sans requête et peut compter un produit disparu tant que le panier n'est pas affiché.
@@ -78,3 +81,4 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Étape 13, à faire (audit étape 12) : CSP complète avec nonce (M-C, widget Vich `onchange` inline), `server_tokens off` (F-F), `php.ini` de production (`display_errors` off), HSTS, ni phpMyAdmin ni Mailpit ni profiler en préprod, droits `www-data` 775/664 sur `public/media` et `public/uploads/products`.
 - Total de commande non plafonné : plusieurs lignes très chères en grande quantité pourraient dépasser `total_in_cents` (`INT UNSIGNED`) → erreur SQL à l'achat ; prix ≤ 40 000 € × 999 tient pour une ligne. Garde-fou dans `CartService`/`OrderCreator` à décider.
 - ADR 0003 à préciser (`architecte`) : l'annulation client passe par `PaymentProcessor::abandon()` (verrou + contexte), pas directement par le workflow.
+- Design (2026-12-16) : rendu non contrôlé dans un navigateur (contraste, mobile, tableau du panier sur petit écran) ; bouton « Ajouter au panier » des cartes resté textuel (icône seule dans la maquette) ; silhouettes GD `guitare-acoustique.jpg`, `guitare-electrique-rouge.jpg`, `guitare-electrique-sunburst.jpg` plus utilisées, laissées dans `fixtures/images/`.
