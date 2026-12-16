@@ -1,0 +1,27 @@
+# Analyse statique : src et tests au niveau 8. Les migrations (générées par Doctrine puis relues) sont exclues.
+parameters:
+    level: 8
+    paths:
+        - src
+        - tests
+    symfony:
+        containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
+    doctrine:
+        objectManagerLoader: tests/object-manager.php
+    ignoreErrors:
+        # Assertions volontairement redondantes pour PHPStan : elles documentent le contrat testé
+        # (type de retour, valeurs d'enum, instance du workflow décoré par TraceableWorkflow en dev).
+        -
+            identifiers:
+                - staticMethod.alreadyNarrowedType
+                - function.alreadyNarrowedType
+                - instanceof.alwaysTrue
+            path: tests
+        # Trait partagé par des tests avec et sans kernel : getContainer() n'existe que dans les premiers.
+        -
+            identifier: staticMethod.notFound
+            path: tests/Support/CreeCommandes.php
+        # tests/bootstrap.php est fourni par la recette Symfony.
+        -
+            identifier: function.alreadyNarrowedType
+            path: tests/bootstrap.php

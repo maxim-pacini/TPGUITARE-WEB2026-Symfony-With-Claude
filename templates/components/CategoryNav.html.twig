@@ -1,0 +1,8 @@
+<nav class="main-nav" aria-label="Catégories">
+    <ul>
+        <li><a href="{{ path('app_catalog_index') }}"{% if app.current_route == 'app_catalog_index' %} aria-current="page"{% endif %}>Tout le catalogue</a></li>
+        {% for category in this.categories %}
+            <li><a href="{{ path('app_catalog_category', {slug: category.slug}) }}"{% if app.request.attributes.get('slug') == category.slug %} aria-current="page"{% endif %}>{{ category.name }}</a></li>
+        {% endfor %}
+    </ul>
+</nav>

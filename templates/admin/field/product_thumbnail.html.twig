@@ -1,0 +1,6 @@
+{# Miniature de l'image produit en liste ; « – » si le produit n'a pas d'image. #}
+{% if field.value is not empty %}
+    <img src="{{ ('/uploads/products/' ~ field.value)|imagine_filter('admin_thumbnail') }}" alt="" width="48" height="48" loading="lazy" style="object-fit: cover; border-radius: 4px;">
+{% else %}
+    <span class="text-muted">–</span>
+{% endif %}

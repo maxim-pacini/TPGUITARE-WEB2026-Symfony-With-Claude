@@ -1,0 +1,17 @@
+<article class="card">
+    <a class="card-link" href="{{ path('app_catalog_product', {id: product.id}) }}">
+        <div class="card-media">{% include 'catalog/_image.html.twig' with {product: product, filter: 'product_thumbnail'} only %}</div>
+        <div class="card-body">
+            {% if product.brand or product.manufactureYear %}
+                <p class="card-brand">{{ product.brand }}{% if product.brand and product.manufactureYear %} <span aria-hidden="true">·</span> {% endif %}{{ product.manufactureYear }}</p>
+            {% endif %}
+            <h2>{{ product.name }}</h2>
+            <p class="meta">{{ product.category.name }}</p>
+            {% include 'catalog/_badges.html.twig' with {product: product} only %}
+        </div>
+    </a>
+    <div class="card-foot">
+        <p class="price">{{ product.priceInCents|price }}</p>
+        <twig:AddToCartButton productId="{{ product.id }}" />
+    </div>
+</article>

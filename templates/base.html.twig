@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{% block title %}Accueil{% endblock %} · À fleur de cordes</title>
+        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.1em%22 font-size=%2296%22>🎸</text></svg>">
+        {% block stylesheets %}
+        {% endblock %}
+
+        {% block javascripts %}
+            {% block importmap %}{{ importmap('app') }}{% endblock %}
+        {% endblock %}
+    </head>
+    <body>
+        <a class="skip-link" href="#contenu">Aller au contenu</a>
+        <header class="site-header">
+            <div class="topbar">
+                <div class="container">
+                    <nav class="user-nav" aria-label="Compte">
+                        {% if is_granted('IS_AUTHENTICATED') %}
+                            <span>Bonjour {{ app.user.firstName }}</span>
+                            <a href="{{ path('app_order_index') }}">Mes commandes</a>
+                            {% if is_granted('ROLE_ADMIN') %}
+                                <a href="/admin">Administration</a>
+                            {% endif %}
+                            <form method="post" action="{{ path('app_logout') }}">
+                                <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('logout') }}">
+                                <button class="btn-link" type="submit">Déconnexion</button>
+                            </form>
+                        {% else %}
+                            <a href="{{ path('app_login') }}">Connexion</a>
+                            <a href="{{ path('app_register') }}">Créer un compte</a>
+                        {% endif %}
+                    </nav>
+                </div>
+            </div>
+            <div class="container header-main">
+                {% include '_logo.html.twig' %}
+                <twig:CategoryNav />
+                <div class="header-actions">
+                    <twig:CartCounter />
+                </div>
+            </div>
+        </header>
+
+        <main id="contenu" class="container">
+            {% for type, messages in app.flashes %}
+                {% for message in messages %}
+                    <p class="alert alert-{{ type }}" role="{{ type == 'error' ? 'alert' : 'status' }}">{{ message }}</p>
+                {% endfor %}
+            {% endfor %}
+            {% block body %}{% endblock %}
+        </main>
+
+        <footer class="site-footer">
+            <div class="container footer-inner">
+                {% include '_logo.html.twig' %}
+                <p>&copy; {{ 'now'|date('Y') }} À fleur de cordes — boutique fictive à but pédagogique, aucun achat réel.</p>
+                <a class="footer-link" href="{{ path('app_catalog_index') }}">Voir les guitares {% include '_icons/diagonal.html.twig' %}</a>
+            </div>
+        </footer>
+    </body>
+</html>

@@ -1,0 +1,60 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Commande {{ order.reference }}{% endblock %}
+
+{% block body %}
+    <h1>Commande {{ order.reference }}</h1>
+    <p>Passée le {{ order.createdAt|date('d/m/Y à H:i') }} · Statut : <strong class="order-status order-status-{{ order.status.value }}">{{ order.status.label }}</strong></p>
+
+    <table class="cart-table">
+        <caption class="visually-hidden">Lignes de la commande {{ order.reference }}</caption>
+        <thead>
+            <tr>
+                <th scope="col">Article</th>
+                <th scope="col">Prix unitaire</th>
+                <th scope="col">Quantité</th>
+                <th scope="col">Total de la ligne</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in order.items %}
+                <tr>
+                    <td class="cart-item">
+                        <div class="cart-thumb">
+                            {% if item.productImage %}
+                                <img src="{{ ('/uploads/products/' ~ item.productImage)|imagine_filter('product_thumbnail') }}" alt="{{ item.productName }}" loading="lazy">
+                            {% else %}
+                                <div class="placeholder" role="img" aria-label="Pas d'image pour {{ item.productName }}">Pas d'image</div>
+                            {% endif %}
+                        </div>
+                        <span>{{ item.productName }}</span>
+                    </td>
+                    <td>{{ item.unitPriceInCents|price }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>{{ item.lineTotalInCents|price }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <th scope="row" colspan="3">Total</th>
+                <td class="cart-total">{{ order.totalInCents|price }}</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <div class="cart-actions">
+        <a href="{{ path('app_order_index') }}">Mes commandes</a>
+        <div class="order-actions">
+            {% if is_granted('ORDER_PAY', order) %}
+                <a class="btn" href="{{ path('app_order_pay', {id: order.id}) }}">Payer</a>
+            {% endif %}
+            {% if is_granted('ORDER_CANCEL', order) %}
+                <form method="post" action="{{ path('app_order_cancel', {id: order.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('order_cancel_' ~ order.id) }}">
+                    <button class="btn-link" type="submit" data-turbo-submits-with="Annulation…">Annuler la commande</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

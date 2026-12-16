@@ -1,0 +1,42 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ category ? category.name : 'Catalogue' }}{% endblock %}
+
+{% block body %}
+    {% set accueil = category is null and page.page == 1 %}
+    {% if accueil %}
+        <section class="hero" aria-labelledby="hero-title">
+            <img class="hero-image" src="{{ asset('images/hero.webp') }}" alt="" width="1536" height="864" fetchpriority="high">
+            <div class="hero-content">
+                <p class="kicker">Guitares et matériel</p>
+                <h1 id="hero-title">Bon bois.<br><em>Beau son.</em></h1>
+                <p class="hero-text">Des guitares choisies une à une, des raretés vintage aux classiques d'aujourd'hui. Trouvez celle qui vous ressemble.</p>
+                <a class="btn btn-light" href="#collection">Découvrir la collection {% include '_icons/arrow.html.twig' %}</a>
+            </div>
+        </section>
+    {% endif %}
+
+    <section class="collection" id="collection" aria-labelledby="collection-title">
+        <div class="collection-head">
+            <p class="kicker">{{ category ? 'Catégorie' : 'Le salon des guitares' }}</p>
+            {% if accueil %}
+                <h2 class="collection-title" id="collection-title">Toute la collection</h2>
+            {% else %}
+                <h1 class="collection-title" id="collection-title">{{ category ? category.name : 'Catalogue' }}</h1>
+            {% endif %}
+            <p class="count">{{ page.totalItems }} produit{{ page.totalItems > 1 ? 's' : '' }}</p>
+        </div>
+
+        {% if page.products is empty %}
+            <p>Aucun produit dans cette catégorie pour le moment.</p>
+        {% else %}
+            <div class="grid">
+                {% for product in page.products %}
+                    {% include 'catalog/_card.html.twig' with {product: product} only %}
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% include 'catalog/_pagination.html.twig' with {page: page, category: category} only %}
+    </section>
+{% endblock %}

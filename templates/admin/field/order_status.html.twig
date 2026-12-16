@@ -1,0 +1,10 @@
+{# Statut de commande : libellé français et pastille de couleur. #}
+{% set variantes = {
+    'pending_payment': 'warning',
+    'paid': 'info',
+    'shipped': 'success',
+    'cancelled': 'secondary',
+    'refunded': 'dark',
+    'cart': 'light',
+} %}
+<span class="badge text-bg-{{ variantes[field.value.value] ?? 'secondary' }}">{{ field.value.label }}</span>

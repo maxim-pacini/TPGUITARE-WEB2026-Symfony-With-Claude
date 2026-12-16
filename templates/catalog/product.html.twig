@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ product.name }}{% endblock %}
+
+{% block body %}
+    <p class="breadcrumb"><a href="{{ path('app_catalog_index') }}">Catalogue</a> / <a href="{{ path('app_catalog_category', {slug: product.category.slug}) }}">{{ product.category.name }}</a></p>
+    <article class="product">
+        <div class="product-media">{% include 'catalog/_image.html.twig' with {product: product, filter: 'product_detail'} only %}</div>
+        <div class="product-info">
+            {% if product.brand or product.manufactureYear %}
+                <p class="card-brand">{{ product.brand }}{% if product.brand and product.manufactureYear %} <span aria-hidden="true">·</span> {% endif %}{{ product.manufactureYear }}</p>
+            {% endif %}
+            <h1>{{ product.name }}</h1>
+            {% include 'catalog/_badges.html.twig' with {product: product} only %}
+            <p class="price price-large">{{ product.priceInCents|price }}</p>
+            <p class="availability">
+                {% if product.stock == 0 %}Actuellement indisponible
+                {% elseif product.stock == 1 %}Disponible : dernier exemplaire
+                {% else %}En stock ({{ product.stock }} disponibles){% endif %}
+            </p>
+            <twig:AddToCartButton productId="{{ product.id }}" :showQuantity="true" />
+
+            {% if product.description %}<p class="description">{{ product.description|nl2br }}</p>{% endif %}
+
+            <h2>Caractéristiques</h2>
+            <dl class="specs">
+                <dt>Catégorie</dt><dd>{{ product.category.name }}</dd>
+                {% if product.brand %}<dt>Marque</dt><dd>{{ product.brand }}</dd>{% endif %}
+                {% if product.manufactureYear %}<dt>Année</dt><dd>{{ product.manufactureYear }}</dd>{% endif %}
+                <dt>État</dt><dd>{{ product.condition.label }}</dd>
+                <dt>Gaucher</dt><dd>{{ product.leftHanded ? 'Oui' : 'Non' }}</dd>
+                {% if product.stringCount %}<dt>Cordes</dt><dd>{{ product.stringCount }}</dd>{% endif %}
+            </dl>
+        </div>
+    </article>
+{% endblock %}

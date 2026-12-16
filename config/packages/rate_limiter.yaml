@@ -1,0 +1,21 @@
+framework:
+    rate_limiter:
+        # Soumissions du formulaire d'inscription (même invalides) : 20 par heure et par IP
+        # (limite l'énumération d'emails et les appels à la base de mots de passe compromis)
+        registration_attempt:
+            policy: fixed_window
+            limit: 20
+            interval: '1 hour'
+        # Comptes réellement créés : 5 par heure et par adresse IP
+        registration:
+            policy: fixed_window
+            limit: 5
+            interval: '1 hour'
+
+when@test:
+    framework:
+        cache:
+            pools:
+                # Stockage en mémoire pour les limiteurs : aucun état persistant entre deux exécutions de tests
+                cache.rate_limiter:
+                    adapter: cache.adapter.array

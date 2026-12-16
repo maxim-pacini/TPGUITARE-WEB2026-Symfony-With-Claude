@@ -13,9 +13,24 @@
 /public/assets/
 
 # Uploads produits (VichUploader) et miniatures (LiipImagine)
-/public/uploads/
+/public/uploads/*
+!/public/uploads/products/
+/public/uploads/products/*
+!/public/uploads/products/.gitkeep
 /public/media/
 
 # PHPUnit
 /.phpunit.cache/
 /phpunit.xml
+
+# Recette Symfony
+/config/secrets/prod/prod.decrypt.private.php
+/assets/vendor/
+
+###> friendsofphp/php-cs-fixer ###
+/.php-cs-fixer.php
+/.php-cs-fixer.cache
+###< friendsofphp/php-cs-fixer ###
+
+# Maquette de design (projet Node source, non versionné)
+/fretwood-design/

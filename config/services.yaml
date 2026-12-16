@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
+
+# This file is the entry point to configure your own services.
+# Files in the packages/ subdirectory configure your dependencies.
+# See also https://symfony.com/doc/current/service_container/import.html
+
+# Put parameters here that don't need to change on each machine where the app is deployed
+# https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
+parameters:
+    env(MAIL_FROM): 'boutique@example.test'
+    # Expéditeur des emails de la boutique (variable d'environnement MAIL_FROM, valeur par défaut neutre)
+    # Passerelle de paiement factice (1 = active, 0 = routes en 404) ; voir .env et .env.prod
+    env(FAKE_PAYMENT_ENABLED): '0'
+    app.fake_payment_enabled: '%env(bool:FAKE_PAYMENT_ENABLED)%'
+    app.mail_from: '%env(MAIL_FROM)%'
+    # Dossier où les fixtures de démo copient leurs images (surchargé en test pour ne pas polluer le dev)
+    app.demo_uploads_dir: '%kernel.project_dir%/public/uploads/products'
+
+services:
+    # default configuration for services in *this* file
+    _defaults:
+        autowire: true      # Automatically injects dependencies in your services.
+        autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
+
+    # makes classes in src/ available to be used as services
+    # this creates a service per class whose id is the fully-qualified class name
+    App\:
+        resource: '../src/'
+
+    # Passerelle de paiement active : factice par défaut ; une passerelle Stripe se branche ici, sans toucher aux contrôleurs
+    App\Payment\PaymentGatewayInterface: '@App\Payment\FakePaymentGateway'
+
+    # add more service definitions when explicit configuration is needed
+    # please note that last definitions always *replace* previous ones
+
+when@test:
+    parameters:
+        app.demo_uploads_dir: '%kernel.project_dir%/var/test-uploads/products'

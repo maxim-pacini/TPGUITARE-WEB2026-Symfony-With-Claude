@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mes commandes{% endblock %}
+
+{% block body %}
+    <h1>Mes commandes</h1>
+
+    {% if orders is empty %}
+        <p class="cart-empty">Vous n'avez pas encore passé de commande.</p>
+        <p><a href="{{ path('app_catalog_index') }}">Parcourir le catalogue</a></p>
+    {% else %}
+        <table class="cart-table">
+            <caption class="visually-hidden">Liste de vos commandes</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Référence</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Statut</th>
+                    <th scope="col">Total</th>
+                    <th scope="col"><span class="visually-hidden">Détail</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                    <tr>
+                        <td>{{ order.reference }}</td>
+                        <td>{{ order.createdAt|date('d/m/Y H:i') }}</td>
+                        <td>{{ order.status.label }}</td>
+                        <td>{{ order.totalInCents|price }}</td>
+                        <td><a href="{{ path('app_order_show', {id: order.id}) }}">Voir<span class="visually-hidden"> la commande {{ order.reference }}</span></a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}
