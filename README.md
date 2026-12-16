@@ -1,5 +1,7 @@
 # TP-WEB2026-Symfony-With-Claude
 
+[![CI](https://github.com/maxim-pacini/TPGUITARE-WEB2026-Symfony-With-Claude/actions/workflows/ci.yml/badge.svg)](https://github.com/maxim-pacini/TPGUITARE-WEB2026-Symfony-With-Claude/actions/workflows/ci.yml)
+
 Boutique en ligne factice de **guitares et de matériel pour guitare**, construite avec **Symfony 7.4 LTS** et Claude Code. Projet de travaux pratiques (classes Webdev 2026, CF2m) : le code vise la qualité production, mais le paiement, l'expédition et les emails sont simulés.
 
 [retour au JOURNAL](JOURNAL.md)

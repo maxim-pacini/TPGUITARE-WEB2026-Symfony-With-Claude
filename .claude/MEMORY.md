@@ -4,10 +4,10 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-15 15:43** — Branche `feature/12-qualite-docs`. Étapes 1 à 11 commitées. **Étape 12 (qualité, audit global, documentation) terminée et vérifiée, en attente du commit par l'utilisateur** (découpage en 4 commits proposé dans la fiche).
-  - PHPStan niveau 8 + PHP-CS-Fixer (`composer qa`), docs `overview.md` / `docker-setup.md` / README, correctifs d'audit M-A, M-B, F-A à F-H. `verificateur` OK : 541 tests, 0 échec. Fiche `documentation-dev/2026-12-15_15-43_Etape-12-qualite-securite-documentation.md`, étape 12 cochée dans `PLAN.md`.
-  - Étapes 1 à 12 terminées. **Étape 13 (CI + préprod VPS) reportée à plus tard** sur décision de l'utilisateur : ne rien lancer sans sa demande. Le moment venu, reprendre la liste « Étape 13 » des points ouverts (branche proposée : `feature/13-ci-preprod`).
-  - Docker Desktop doit être démarré côté Windows, puis `docker compose up -d`, avant toute vérification. Le port 127.0.0.1:8000 doit être libre côté Windows (un serveur `python.exe` l'a déjà occupé).
+- **2026-12-16 10:23** — Branche `feature/13-vps`. Étapes 1 à 12 commitées ; **étape 13 réduite à la CI GitHub Actions (pas de VPS), terminée et vérifiée localement (541 tests OK), commit à faire par l'utilisateur** (fiche `documentation-dev/2026-12-16_10-23_Etape-13-CI-GitHub-Actions.md`).
+  - **À la reprise :** après le push, vérifier le premier run GitHub Actions (PHP 8.5 dans `setup-php`, `composer install` propre, job `tests` avec MariaDB de service) et corriger si besoin. Préproduction VPS : seulement si l'utilisateur obtient un VPS (reprendre les points ouverts « Étape 13 »). Sinon, étapes « Plus tard » de `PLAN.md` sur décision de l'utilisateur.
+  - Avant toute vérification : démarrer Docker Desktop côté Windows, puis `docker compose up -d` ; le port 127.0.0.1:8000 doit être libre côté Windows. Suite PHPUnit ~9-10 min, jamais deux en parallèle.
+  - Barème de progression demandé par l'utilisateur : pourcentage par palier d'agent, indiqué à chaque point d'étape.
 
 ## À faire
 
@@ -23,7 +23,8 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Paiement factice (passerelle, stock sous verrou, email, remise en stock) + audit et correctifs — `dev-symfony`, `testeur`, `auditeur-securite` (2026-12-15)
 - [x] Back-office EasyAdmin (dashboard, produits, catégories, commandes ship/refund, comptes) + M2 — `dev-symfony`, `testeur` (2026-12-15)
 - [x] Qualité (PHPStan 8, PHP-CS-Fixer), audit global et correctifs, `docs/architecture/overview.md`, `docs/devops/docker-setup.md`, README — `dev-symfony`, `auditeur-securite`, `redacteur-docs`, `devops` (2026-12-15)
-- [ ] Mettre en place la CI GitHub Actions (préproduction)
+- [x] Mettre en place la CI GitHub Actions (`.github/workflows/ci.yml`, `docs/devops/github-actions.md`) — `devops`, `verificateur` (2026-12-16)
+- [ ] Préproduction sur VPS (`docs/devops/vps-preprod.md`) — en attente d'un VPS
 
 ## Décisions
 
@@ -54,7 +55,8 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Back-office (étape 11) : comptes `User` en consultation + case « bloqué » seulement (ni création, ni suppression, ni rôles, ni mot de passe) ; suppression de produit autorisée (snapshot `OrderItem` conservé, lien `product` à NULL, images gardées) ; tableau de bord simple (commandes à expédier, en attente, produits épuisés/stock faible, chiffre d'affaires payé) ; commandes en lecture seule + actions `ship` / `refund` — décision utilisateur (2026-12-15).
 - Qualité (étape 12) : ajout de PHPStan (avec extensions Symfony/Doctrine) et de PHP-CS-Fixer (règles @Symfony), en dépendances `--dev`, à lancer aussi dans la CI de l'étape 13 — décision utilisateur (2026-12-15).
 - Correctifs de l'audit de l'étape 12 retenus par l'utilisateur (2026-12-15) : M-A (stock retiré du formulaire d'édition produit + action « Ajuster le stock (± n) » sous verrou, sans migration), M-B (ports de dev publiés sur 127.0.0.1, phpMyAdmin sans connexion automatique en root), F-A (pas d'interrupteur « bloqué » dans la liste des comptes), F-B (flashs de l'admin échappés), F-C (dimensions d'image limitées), F-D (filtre Liip `cache` retiré), F-E (limites d'upload PHP/nginx ~6-8 Mo), F-G (prix/stock bornés), F-H (droits 775). Reportés à l'étape 13 : M-C (CSP complète), F-F (`server_tokens off`), `php.ini` de production.
-- Étape 13 entière (CI GitHub Actions et préproduction VPS) : reportée, pas de VPS disponible pour l'instant ; ne pas s'en occuper tant que l'utilisateur ne le demande pas — décision utilisateur (2026-12-15).
+- Étape 13 (CI GitHub Actions et préproduction VPS) : reportée au lendemain ; pas de VPS disponible au 2026-12-15 — décision utilisateur (2026-12-15).
+- Étape 13 limitée à la CI GitHub Actions faute de VPS ; préproduction VPS reportée jusqu'à disponibilité d'un VPS — décision utilisateur (2026-12-16). CI : jobs `qualite` (validate `--no-check-publish`, audit, `cache:warmup --env=dev` puis `composer qa`, lints) et `tests` (MariaDB 11.4 de service en root, migrations sur base vide, `schema:validate`, PHPUnit) ; actions épinglées par version majeure (2026-12-16).
 
 ## Points ouverts
 
