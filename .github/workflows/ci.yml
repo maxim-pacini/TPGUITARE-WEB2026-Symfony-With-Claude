@@ -1,0 +1,136 @@
+# CI de préproduction : lint, analyse statique, migrations sur base éphémère et tests PHPUnit.
+# Aucun déploiement ici. Aucun secret réel : les valeurs ci-dessous sont des valeurs de test jetables.
+name: CI
+
+on:
+  push:
+    branches: [main, 'feature/**']
+  pull_request:
+    branches: [main, 'feature/**']
+
+# Annule le run en cours d'une même branche / PR quand un nouveau commit arrive.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PHP_VERSION: '8.5'
+  # Extensions alignées sur docker/php/Dockerfile (intl pdo_mysql gd opcache zip) + ctype/iconv exigées par composer.json.
+  PHP_EXTENSIONS: ctype, iconv, intl, pdo_mysql, gd, opcache, zip, mbstring
+
+jobs:
+  qualite:
+    name: Qualité (lint, audit, PHP-CS-Fixer, PHPStan)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Environnement dev : PHPStan lit le conteneur compilé var/cache/dev (phpstan.dist.neon).
+      APP_ENV: dev
+      # Valeur factice, uniquement pour démarrer le noyau : aucun secret réel.
+      APP_SECRET: ci-secret-non-sensible-0123456789abcdef
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: ${{ env.PHP_EXTENSIONS }}
+          coverage: none
+          tools: composer:v2
+
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      # --no-check-publish : le projet est une application, sans « name » ni « description ».
+      - name: Valider composer.json
+        run: composer validate --strict --no-check-publish
+
+      # Les scripts automatiques (cache:clear, assets:install, importmap:install) s'exécutent ici.
+      - name: Installer les dépendances
+        run: composer install --no-progress --prefer-dist --no-interaction
+
+      - name: Audit de sécurité des dépendances
+        run: composer audit
+
+      - name: Chauffer le cache dev (conteneur lu par PHPStan)
+        run: php bin/console cache:warmup --env=dev
+
+      - name: PHP-CS-Fixer (dry-run) et PHPStan
+        run: composer qa
+
+      - name: Lint du conteneur
+        run: php bin/console lint:container
+
+      - name: Lint Twig
+        run: php bin/console lint:twig templates/
+
+      - name: Lint YAML
+        run: php bin/console lint:yaml config/
+
+  tests:
+    name: Tests (MariaDB 11.4, migrations, PHPUnit)
+    runs-on: ubuntu-latest
+    # La suite locale dure ~10 min (541 tests) ; marge pour un runner plus lent.
+    timeout-minutes: 40
+    env:
+      APP_ENV: test
+      # APP_SECRET vient de .env.test (valeur de test non sensible, déjà versionnée).
+      # Doctrine ajoute le suffixe « _test » en env test : la base utilisée est « app_test ».
+      # Identifiants jetables du service MariaDB de ce job (non réutilisés ailleurs).
+      DATABASE_URL: mysql://root:ci_root_password@127.0.0.1:3306/app?serverVersion=11.4.0-MariaDB&charset=utf8mb4
+    services:
+      database:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: ci_root_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: ${{ env.PHP_EXTENSIONS }}
+          coverage: none
+          tools: composer:v2
+
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      # Inclut importmap:install et assets:install (AssetMapper, sans Node.js) : nécessaires au rendu des templates.
+      - name: Installer les dépendances
+        run: composer install --no-progress --prefer-dist --no-interaction
+
+      - name: Créer la base de test (app_test)
+        run: php bin/console doctrine:database:create --env=test --if-not-exists
+
+      # Vérifie aussi que toutes les migrations s'appliquent sur une base vide.
+      - name: Appliquer les migrations
+        run: php bin/console doctrine:migrations:migrate --env=test -n
+
+      - name: Valider le mapping Doctrine face au schéma migré
+        run: php bin/console doctrine:schema:validate --env=test
+
+      - name: PHPUnit
+        run: php bin/phpunit

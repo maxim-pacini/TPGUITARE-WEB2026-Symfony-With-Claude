@@ -1,0 +1,17 @@
+{# Ajustement du stock (delta signé) en POST avec jeton CSRF ; identifiant du jeton : ProductCrudController::idJetonStock(). #}
+<form method="post" action="{{ action.linkUrl }}" class="d-inline-flex align-items-center gap-2">
+    <input type="hidden" name="_token" value="{{ csrf_token('admin_product_adjust_stock_' ~ entity.instance.id.toRfc4122) }}">
+    <label for="delta-stock" class="visually-hidden">Delta de stock</label>
+    <input type="number" id="delta-stock" name="delta" step="1" required class="form-control" style="width: 8rem" placeholder="+5 ou -2" aria-label="Delta de stock (entier signé)">
+    <twig:ea:Button
+        color="{{ action.color }}"
+        variant="{{ action.buttonVariant }}"
+        class="{{ action.cssClass }}"
+        {{ ...action.htmlAttributes|ea_html_attrs|filter(v => v is not null) }}
+        htmlElement="button"
+        type="submit"
+        icon="{{ action.icon }}"
+    >
+        <span class="action-label">{{ action.label|trans }}</span>
+    </twig:ea:Button>
+</form>

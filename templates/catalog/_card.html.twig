@@ -1,0 +1,12 @@
+<article class="card">
+    <a class="card-link" href="{{ path('app_catalog_product', {id: product.id}) }}">
+        <div class="card-media">{% include 'catalog/_image.html.twig' with {product: product, filter: 'product_thumbnail'} only %}</div>
+        <div class="card-body">
+            <h2>{{ product.name }}</h2>
+            <p class="meta">{% if product.brand %}{{ product.brand }} · {% endif %}{{ product.category.name }}</p>
+            {% include 'catalog/_badges.html.twig' with {product: product} only %}
+            <p class="price">{{ product.priceInCents|price }}</p>
+        </div>
+    </a>
+    <div class="card-cart"><twig:AddToCartButton productId="{{ product.id }}" /></div>
+</article>

@@ -1,0 +1,12 @@
+Merci pour votre commande {{ order.reference }}
+
+Bonjour {{ order.customer.fullName }}, votre paiement est confirmé.
+
+{% for item in order.items -%}
+- {{ item.productName }} : {{ item.quantity }} x {{ item.unitPriceInCents|price }} = {{ item.lineTotalInCents|price }}
+{% endfor %}
+Total : {{ order.totalInCents|price }}
+
+Consulter ma commande : {{ url('app_order_show', {id: order.id}) }}
+
+Boutique fictive à but pédagogique : aucun achat réel.

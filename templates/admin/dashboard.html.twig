@@ -1,0 +1,53 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block content_title %}Tableau de bord{% endblock %}
+
+{% block main %}
+    <div class="row g-3 mb-4">
+        <div class="col-md-6 col-xl-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted">Commandes à expédier</div>
+                <div class="display-6">{{ to_ship_count }}</div>
+                <a href="{{ to_ship_url }}">Voir la liste</a>
+            </div></div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted">Commandes en attente de paiement</div>
+                <div class="display-6">{{ pending_count }}</div>
+                <a href="{{ pending_url }}">Voir la liste</a>
+            </div></div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted">Produits épuisés ou en stock faible (≤ {{ low_stock_threshold }})</div>
+                <div class="display-6">{{ low_stock_count }}</div>
+                <a href="{{ low_stock_url }}">Voir la liste</a>
+            </div></div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted">Chiffre d'affaires payé</div>
+                <div class="display-6">{{ revenue_in_cents|price }}</div>
+                <small class="text-muted">Commandes payées et expédiées</small>
+            </div></div>
+        </div>
+    </div>
+
+    <h2 class="h5">Stock à surveiller</h2>
+    {% if low_stock_products is empty %}
+        <p class="text-muted">Aucun produit en stock faible.</p>
+    {% else %}
+        <table class="table">
+            <thead><tr><th>Produit</th><th>Stock</th></tr></thead>
+            <tbody>
+            {% for product in low_stock_products %}
+                <tr>
+                    <td>{{ product.name }}</td>
+                    <td>{% if product.stock == 0 %}<span class="badge text-bg-danger">Épuisé</span>{% else %}<span class="badge text-bg-warning">{{ product.stock }}</span>{% endif %}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

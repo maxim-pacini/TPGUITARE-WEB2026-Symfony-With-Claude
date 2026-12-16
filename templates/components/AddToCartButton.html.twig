@@ -1,0 +1,19 @@
+<div{{ attributes.defaults({class: 'add-to-cart'}) }}>
+    {% if this.product is null %}
+        <p class="add-to-cart-msg alert-error">Produit introuvable.</p>
+    {% elseif not this.available %}
+        <button class="btn" type="button" disabled aria-disabled="true">Épuisé</button>
+    {% else %}
+        {% set uid = 'qty-' ~ this.product.id %}
+        <div class="add-to-cart-form">
+            {% if showQuantity %}
+                <label for="{{ uid }}">Quantité</label>
+                <input id="{{ uid }}" type="number" inputmode="numeric" min="1" max="{{ this.product.stock }}" step="1" data-model="quantity">
+            {% endif %}
+            <button class="btn" type="button" data-action="live#action" data-live-action-param="add" data-loading="addAttribute(disabled)">
+                Ajouter au panier<span class="visually-hidden"> : {{ this.product.name }}</span>
+            </button>
+        </div>
+    {% endif %}
+    <p class="add-to-cart-msg{{ messageIsError ? ' msg-error' : '' }}" role="status" aria-live="polite">{{ message }}</p>
+</div>

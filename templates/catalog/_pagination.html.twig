@@ -1,0 +1,13 @@
+{% if page.totalPages > 1 %}
+    {% set route = category ? 'app_catalog_category' : 'app_catalog_index' %}
+    {% set params = category ? {slug: category.slug} : {} %}
+    <nav class="pagination" aria-label="Pagination">
+        {% if page.hasPrevious %}
+            <a href="{{ path(route, params|merge({page: page.page - 1})) }}" rel="prev">&larr; Précédente</a>
+        {% endif %}
+        <span>Page {{ page.page }} sur {{ page.totalPages }}</span>
+        {% if page.hasNext %}
+            <a href="{{ path(route, params|merge({page: page.page + 1})) }}" rel="next">Suivante &rarr;</a>
+        {% endif %}
+    </nav>
+{% endif %}

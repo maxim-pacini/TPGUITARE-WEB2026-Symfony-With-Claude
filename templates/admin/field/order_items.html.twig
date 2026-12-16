@@ -1,0 +1,14 @@
+{# Lignes figées (snapshot) d'une commande : nom, prix et quantité tels qu'au moment de l'achat. #}
+<table class="table table-sm">
+    <thead><tr><th>Produit</th><th>Prix unitaire</th><th>Quantité</th><th>Total</th></tr></thead>
+    <tbody>
+    {% for item in field.value %}
+        <tr>
+            <td>{{ item.productName }}</td>
+            <td>{{ item.unitPriceInCents|price }}</td>
+            <td>{{ item.quantity }}</td>
+            <td>{{ item.lineTotalInCents|price }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>

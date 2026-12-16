@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ category ? category.name : 'Catalogue' }}{% endblock %}
+
+{% block body %}
+    <h1>{{ category ? category.name : 'Catalogue' }}</h1>
+    <p class="count">{{ page.totalItems }} produit{{ page.totalItems > 1 ? 's' : '' }}</p>
+
+    {% if page.products is empty %}
+        <p>Aucun produit dans cette catégorie pour le moment.</p>
+    {% else %}
+        <div class="grid">
+            {% for product in page.products %}
+                {% include 'catalog/_card.html.twig' with {product: product} only %}
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {% include 'catalog/_pagination.html.twig' with {page: page, category: category} only %}
+{% endblock %}

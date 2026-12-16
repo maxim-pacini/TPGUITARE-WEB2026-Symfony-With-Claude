@@ -1,0 +1,31 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Connexion{% endblock %}
+
+{% block body %}
+    <h1>Connexion</h1>
+
+    <form class="auth-form" method="post" action="{{ path('app_login') }}">
+        {% if error %}
+            <p class="alert alert-error" role="alert">{{ error.messageKey|trans(error.messageData, 'security') }}</p>
+        {% endif %}
+
+        <div class="field">
+            <label for="username">Email</label>
+            <input type="email" id="username" name="_username" value="{{ last_username }}" autocomplete="email" required autofocus>
+        </div>
+        <div class="field">
+            <label for="password">Mot de passe</label>
+            <input type="password" id="password" name="_password" autocomplete="current-password" required>
+        </div>
+        <div class="field field-check">
+            <input type="checkbox" id="remember_me" name="_remember_me">
+            <label for="remember_me">Se souvenir de moi</label>
+        </div>
+
+        <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
+        <button class="btn" type="submit">Se connecter</button>
+    </form>
+
+    <p>Pas encore de compte ? <a href="{{ path('app_register') }}">Créer un compte</a></p>
+{% endblock %}
